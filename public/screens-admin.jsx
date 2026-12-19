@@ -8,6 +8,11 @@ const ROLES = [
   { id: 'residente', label: 'Residente' },
   { id: 'externo', label: 'Externo' },
 ];
+/* Debajo de «Rol»: qué implica elegir R4 */
+function NotaRol({ f }) {
+  if (f.role !== 'r4') return null;
+  return <div className="mini-note" style={{ marginTop: 8 }}>El R4 funciona como administrador: además de hacer sus guardias, prepara el calendario y gestiona usuarios.</div>;
+}
 /* El año es informativo: lo que da acceso a Administración es el rol */
 function AvisoRolR4({ f }) {
   if (f.role !== 'residente' || f.anio !== 'R4') return null;
@@ -191,6 +196,7 @@ function AdminScreen() {
           <div className="seg">
             {ROLES.map(r => <button key={r.id} className={f.role === r.id ? 'on' : ''} onClick={() => elegir({ role: r.id })}>{r.label}</button>)}
           </div>
+          <NotaRol f={f} />
         </div>
         {(f.role === 'residente' || f.role === 'r4') && (
           <div className="field">
@@ -276,6 +282,7 @@ function AdminScreen() {
             <div className="seg">
               {ROLES.map(r => <button key={r.id} className={fe.role === r.id ? 'on' : ''} onClick={() => elegirE({ role: r.id })}>{r.label}</button>)}
             </div>
+            <NotaRol f={fe} />
           </div>
           {(fe.role === 'residente' || fe.role === 'r4') && (
             <div className="field">
