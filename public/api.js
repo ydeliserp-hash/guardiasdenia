@@ -66,6 +66,7 @@
     plan: (anio, mes1) => call('/planes?anio=' + anio + '&mes=' + mes1),
     estadisticas: (anio, mes1) => call('/estadisticas?anio=' + anio + (mes1 ? '&mes=' + mes1 : '')),
     solicitudes: () => call('/solicitudes'),
+    registroCambios: (anio) => call('/solicitudes/registro?anio=' + anio),
     notificaciones: () => call('/notificaciones'),
 
     // --- Acciones ---
@@ -77,7 +78,8 @@
     leerNoti: (id) => call('/notificaciones/' + id + '/leer', { method: 'POST', body: {} }),
     leerTodasNotis: () => call('/notificaciones/marcar-leidas', { method: 'POST', body: {} }),
     asignarGuardia: (fechaIso, userIds) => call('/guardias/' + fechaIso, { method: 'PUT', body: { user_ids: userIds } }),
-    intercambiarDias: (a, b) => call('/guardias/intercambiar', { method: 'POST', body: { dia_a: a, dia_b: b } }),
+    // user_b vacío = trasladar a un día sin guardia
+    intercambiar: (a, ua, b, ub) => call('/guardias/intercambiar', { method: 'POST', body: { dia_a: a, user_a: ua, dia_b: b, user_b: ub || undefined } }),
     publicarPlan: (anio, mes1) => call('/planes/' + anio + '/' + mes1 + '/publicar', { method: 'POST', body: {} }),
     borradorPlan: (anio, mes1) => call('/planes/' + anio + '/' + mes1 + '/borrador', { method: 'POST', body: {} }),
     vaciarMes: (anio, mes1) => call('/planes/' + anio + '/' + mes1 + '/vaciar', { method: 'POST', body: {} }),

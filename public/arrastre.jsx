@@ -1,9 +1,12 @@
 /* ============================================================
-   Arrastrar un día del calendario sobre otro
+   Arrastrar a un residente del calendario a otro día
    ------------------------------------------------------------
+   Se arrastra solo al residente que se pulsa: en un día de dos, la mitad de la
+   celda. Origen y destino son { dia, uid }; en un día vacío, uid es null.
+   DayCell marca con data-uid los elementos de cada residente.
    Con ratón, basta con mover; con el dedo hay que mantener pulsado un momento
    (si no, no se podría deslizar para cambiar de mes ni hacer scroll).
-     puede(d)        → ¿se puede coger ese día?
+     coger(dia, uid) → uid que se va a arrastrar, o null si no se puede
      motivo(de, a)   → null si se puede soltar ahí, o el texto que lo explica
      aviso(texto)    → se ha soltado en un sitio no válido
      soltar(de, a)   → se ha soltado en un sitio válido
@@ -20,33 +23,57 @@ function useArrastre(gridRef, opciones) {
     if (!grid) return undefined;
     let g = null; // gesto en curso: { celda, de, x, y, a, espera, fantasma }
 
-    const limpiar = () => grid.querySelectorAll('.suelta-ok,.suelta-no')
-      .forEach((c) => c.classList.remove('suelta-ok', 'suelta-no'));
+    const MARCAS = ['suelta-ok', 'suelta-no', 'aparte'];
+    const limpiar = () => grid.querySelectorAll(MARCAS.map((m) => '.' + m).join())
+      .forEach((c) => c.classList.remove(...MARCAS));
+    const partes = (celda) => [...celda.querySelectorAll('[data-uid]')];
+    // ¿qué residente hay en ese punto de la celda? (las mitades en diagonal
+    // responden solo dentro de su triángulo; si se toca el número o un hueco,
+    // manda la altura)
+    const residenteEn = (celda, x, y) => {
+      const uids = [...new Set(partes(celda).map((e) => e.dataset.uid))];
+      if (uids.length < 2) return uids[0] || null;
+      const el = document.elementsFromPoint(x, y).find((e) => e.dataset && e.dataset.uid && celda.contains(e));
+      if (el) return el.dataset.uid;
+      const r = celda.getBoundingClientRect();
+      return (y - r.top) / r.height < 0.62 ? uids[0] : uids[1];
+    };
 
     const preparar = (e, x, y) => {
       const celda = e.target.closest && e.target.closest('.cell[data-dia]');
-      if (!celda || !op.current.puede(+celda.dataset.dia)) return false;
-      g = { celda, de: +celda.dataset.dia, x, y, a: null };
+      if (!celda) return false;
+      const dia = +celda.dataset.dia;
+      const uid = op.current.coger(dia, residenteEn(celda, x, y));
+      if (!uid) return false;
+      g = { celda, de: { dia, uid }, x, y, a: null };
       return true;
     };
     const empezar = () => {
       const r = g.celda.getBoundingClientRect();
       const f = g.celda.cloneNode(true);
       f.classList.add('fantasma');
+      const media = partes(f).some((e) => e.dataset.uid !== g.de.uid);
+      if (media) { // día de dos: se lleva solo su mitad, con su misma forma
+        f.classList.add('media');
+        partes(f).forEach((e) => { if (e.dataset.uid !== g.de.uid) e.remove(); });
+        f.querySelector('.daynum').remove();
+      }
       Object.assign(f.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
       (grid.closest('[data-theme]') || document.body).appendChild(f); // dentro del tema, por las variables CSS
       g.fantasma = f;
-      g.celda.classList.add('origen');
+      (media ? partes(g.celda).filter((e) => e.dataset.uid === g.de.uid) : [g.celda]).forEach((e) => e.classList.add('origen'));
       if (navigator.vibrate) navigator.vibrate(12);
     };
     const mover = (x, y) => {
       g.fantasma.style.transform = `translate(${x - g.x}px, ${y - g.y}px) scale(1.08)`;
       const el = document.elementFromPoint(x, y);
       const c = el && el.closest('.cell[data-dia]');
-      const a = c && grid.contains(c) && c !== g.celda ? +c.dataset.dia : null;
-      if (a === g.a) return;
+      const a = c && grid.contains(c) && c !== g.celda ? { dia: +c.dataset.dia, uid: residenteEn(c, x, y) } : null;
+      if ((a && a.dia) === (g.a && g.a.dia) && (a && a.uid) === (g.a && g.a.uid)) return;
       limpiar();
       g.a = a;
+      // en un día de dos, se atenúa al que NO entra en el cambio
+      if (a) partes(c).forEach((e) => { if (e.dataset.uid !== a.uid) e.classList.add('aparte'); });
       // la marca va también en lo que se arrastra: el dedo y la propia celda tapan el destino
       const no = a && op.current.motivo(g.de, a);
       if (a) c.classList.add(no ? 'suelta-no' : 'suelta-ok');
@@ -60,7 +87,7 @@ function useArrastre(gridRef, opciones) {
       clearTimeout(x.espera);
       if (!x.fantasma) return;
       x.fantasma.remove();
-      x.celda.classList.remove('origen');
+      [x.celda, ...partes(x.celda)].forEach((e) => e.classList.remove('origen'));
       limpiar();
       reciente.current = true;
       setTimeout(() => { reciente.current = false; }, 50); // el clic sobrante llega en el acto

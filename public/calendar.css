@@ -49,19 +49,24 @@
 }
 .cell:active { transform: scale(0.96); }
 
-/* arrastrar días */
+/* arrastrar a un residente: la celda entera o, en un día de dos, su mitad */
 .cell { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 @media (hover: hover) { .cell.movible { cursor: grab; } }
 .cell.elegido { box-shadow: 0 0 0 3px var(--accent); }
 .cell.suelta-ok { box-shadow: 0 0 0 3px #16A34A; }
 .cell.suelta-no { box-shadow: 0 0 0 3px #DC2626; }
-.cell.origen { opacity: .35; transform: none; }
+.cell.origen, .cell .origen { opacity: .3; transform: none; }
+.cell .aparte { opacity: .35; }
 .cell.fantasma {
   position: fixed; z-index: 350; margin: 0; pointer-events: none;
   transform: scale(1.08); transition: none; box-shadow: 0 12px 28px rgba(0,0,0,.35);
 }
 .cell.fantasma.va-ok { box-shadow: 0 0 0 4px #16A34A, 0 12px 28px rgba(0,0,0,.35); }
 .cell.fantasma.va-no { box-shadow: 0 0 0 4px #DC2626, 0 12px 28px rgba(0,0,0,.35); }
+/* media celda: sin fondo ni borde; la sombra y el color siguen la forma de la mitad */
+.cell.fantasma.media { background: none; border-color: transparent; box-shadow: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.4)); }
+.cell.fantasma.media.va-ok { box-shadow: none; filter: drop-shadow(0 0 1.5px #16A34A) drop-shadow(0 0 1.5px #16A34A) drop-shadow(0 0 1.5px #16A34A) drop-shadow(0 8px 10px rgba(0,0,0,.4)); }
+.cell.fantasma.media.va-no { box-shadow: none; filter: drop-shadow(0 0 1.5px #DC2626) drop-shadow(0 0 1.5px #DC2626) drop-shadow(0 0 1.5px #DC2626) drop-shadow(0 8px 10px rgba(0,0,0,.4)); }
 
 /* pestañas Ver / Editar (tutor y R4) */
 .cal-seg { margin-bottom: 14px; }

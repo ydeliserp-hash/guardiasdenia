@@ -299,9 +299,10 @@ function NewRequest({ onDone }) {
 
 /* ---------- main screen ---------- */
 function ChangesScreen() {
-  const { requests, current, isStaff, isTutor, reqSeed, setReqSeed } = useApp();
+  const { requests, current, isTutor, reqSeed, setReqSeed, cambiosTab, setCambiosTab } = useApp();
   const [view, setView] = useState('inbox');
-  const [tab, setTab] = useState(() => isTutor ? 'aprob' : 'mias');
+  const [tab, setTab] = useState(() => isTutor ? (cambiosTab || 'aprob') : 'mias');
+  useEffect(() => { setCambiosTab(null); }, []); // eslint-disable-line
 
   useEffect(() => { if (reqSeed) { setView('new'); } }, [reqSeed]);
 
@@ -321,18 +322,23 @@ function ChangesScreen() {
     <div className="page-pad">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <h2 className="page-title" style={{ flex: 1 }}>Cambios</h2>
-        <button className="btn btn-primary btn-sm" onClick={() => setView('new')}><Icon name="plus" size={16} /> Nueva</button>
+        {/* el tutor no tiene guardias: ni pide cambios ni los recibe */}
+        {!isTutor && <button className="btn btn-primary btn-sm" onClick={() => setView('new')}><Icon name="plus" size={16} /> Nueva</button>}
       </div>
-      <p className="page-sub">Solicitudes de intercambio y cesión en las que participas.</p>
+      <p className="page-sub">{isTutor ? 'Aprueba los cambios y consulta todo lo que se ha cambiado o vendido.' : 'Solicitudes de intercambio y cesión en las que participas.'}</p>
 
       <div className="seg" style={{ marginBottom: 16 }}>
-        <button className={tab === 'mias' ? 'on' : ''} onClick={() => setTab('mias')}>Mías</button>
-        <button className={tab === 'recib' ? 'on' : ''} onClick={() => setTab('recib')}>Recibidas{received.length ? ` (${received.length})` : ''}</button>
-        {isTutor && <button className={tab === 'aprob' ? 'on' : ''} onClick={() => setTab('aprob')}>Aprobar{approvals.length ? ` (${approvals.length})` : ''}</button>}
+        {isTutor ? (<>
+          <button className={tab === 'aprob' ? 'on' : ''} onClick={() => setTab('aprob')}>Aprobar{approvals.length ? ` (${approvals.length})` : ''}</button>
+          <button className={tab === 'registro' ? 'on' : ''} onClick={() => setTab('registro')}>Registro</button>
+        </>) : (<>
+          <button className={tab === 'mias' ? 'on' : ''} onClick={() => setTab('mias')}>Mías</button>
+          <button className={tab === 'recib' ? 'on' : ''} onClick={() => setTab('recib')}>Recibidas{received.length ? ` (${received.length})` : ''}</button>
+        </>)}
       </div>
 
-      {list.length === 0
-        ? <div className="empty">No hay solicitudes en esta vista.</div>
+      {tab === 'registro' ? <RegistroCambios /> : list.length === 0
+        ? <div className="empty">{isTutor ? 'No hay nada pendiente de aprobar.' : 'No hay solicitudes en esta vista.'}</div>
         : <div className="req-list">{list.map(r => <RequestCard key={r.id} r={r} />)}</div>}
     </div>
   );

@@ -21,7 +21,7 @@ function AvisoRolR4({ f }) {
 const ROLE_LABEL = { tutor: 'Tutor', r4: 'R4 · Admin', residente: 'Residente', externo: 'Externo' };
 
 function AdminScreen() {
-  const { users, syncUsers, setScreen, setEditMode, showToast, current, go } = useApp();
+  const { users, syncUsers, setScreen, setEditMode, showToast, current, go, isTutor, setCambiosTab } = useApp();
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState(null); // usuario recién creado (con código de activación)
@@ -146,6 +146,17 @@ function AdminScreen() {
         </div>
         <Icon name="chevR" size={18} style={{ color: 'var(--text-faint)' }} />
       </button>
+
+      {isTutor && (
+        <button className="card admin-cta" onClick={() => { setCambiosTab('registro'); setScreen('changes'); }}>
+          <div className="admin-cta-icn"><Icon name="swap" size={20} /></div>
+          <div style={{ flex: 1 }}>
+            <div className="row-title">Registro de cambios y ventas</div>
+            <div className="row-meta">Quién ha cambiado o vendido cada guardia</div>
+          </div>
+          <Icon name="chevR" size={18} style={{ color: 'var(--text-faint)' }} />
+        </button>
+      )}
 
       <button className="card admin-cta" onClick={() => go('historial')}>
         <div className="admin-cta-icn"><Icon name="clock" size={20} /></div>

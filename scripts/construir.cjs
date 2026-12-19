@@ -19,7 +19,7 @@ const esbuild = require('esbuild');
 const PUB = path.resolve(__dirname, '..', 'public');
 const DIST = path.join(PUB, 'dist');
 const JS = ['mock.js', 'api.js', 'ui.jsx', 'tweaks-panel.jsx', 'screens-auth.jsx', 'arrastre.jsx',
-  'screens-calendar.jsx', 'screens-stats.jsx', 'screens-changes.jsx', 'screens-notis-profile.jsx',
+  'screens-calendar.jsx', 'screens-stats.jsx', 'registro.jsx', 'screens-changes.jsx', 'screens-notis-profile.jsx',
   'screens-admin.jsx', 'app.jsx'];
 const CSS = ['fuentes.css', 'app.css', 'calendar.css'];
 const DESTINO = ['safari14', 'chrome87'];

@@ -55,22 +55,27 @@ async function exigirSinConsecutivos(client, uid, nombre, fecha) {
   }
 }
 
-// POST /guardias/intercambiar  (r4/tutor)  { dia_a, dia_b }
-// Arrastrar un día sobre otro en la edición: cada día se queda con los
-// residentes del otro (si uno está vacío, es un traslado). Va en una sola
-// transacción y las reglas se miran sobre el resultado FINAL: hacerlo con dos
-// PUT fallaría al cambiar días contiguos, por el estado intermedio.
+// POST /guardias/intercambiar  (r4/tutor)  { dia_a, dia_b, user_a?, user_b? }
+// Arrastrar en la edición del calendario:
+//   · con user_a y user_b: esos dos residentes se cambian el día;
+//   · solo con user_a: pasa del día a al día b, que tiene que estar vacío;
+//   · sin residentes: se intercambian los dos días enteros.
+// Va en una sola transacción y las reglas se miran sobre el resultado FINAL:
+// hacerlo con dos PUT fallaría al cambiar días contiguos, por el estado intermedio.
 router.post(
   '/intercambiar',
   requireAuth,
   requireRole('r4', 'tutor'),
-  validate(z.object({ dia_a: z.string(), dia_b: z.string() })),
+  validate(z.object({
+    dia_a: z.string(), dia_b: z.string(), user_a: z.string().min(1).optional(), user_b: z.string().min(1).optional(),
+  })),
   asyncHandler(async (req, res) => {
-    const { dia_a: a, dia_b: b } = req.body;
+    const { dia_a: a, dia_b: b, user_a: ua, user_b: ub } = req.body;
     if (!isValidISODate(a) || !isValidISODate(b)) {
       throw errores.validacion('Las fechas deben tener formato YYYY-MM-DD y ser válidas.');
     }
     if (a === b) throw errores.validacion('Elige dos días distintos.');
+    if (ub && !ua) throw errores.validacion('Falta el residente del primer día.');
 
     const dias = await withTransaction(async (client) => {
       const { rows } = await client.query(
@@ -79,9 +84,21 @@ router.post(
       );
       if (!rows.length) throw errores.validacion('Ninguno de los dos días tiene guardia.');
       const en = (f) => rows.filter((r) => toISODate(r.fecha) === f).map((r) => r.user_id);
+      let nuevoA = en(b), nuevoB = en(a);
+      if (ua) {
+        // el calendario pudo cambiar desde otro dispositivo mientras se arrastraba
+        if (!en(a).includes(ua) || (ub ? !en(b).includes(ub) : en(b).length > 0)) {
+          throw errores.conflicto('El calendario ha cambiado mientras tanto. Míralo de nuevo y repite el cambio.');
+        }
+        if (en(b).includes(ua) || en(a).includes(ub)) {
+          throw errores.reglaNegocio('Ese residente ya tiene guardia ese día.');
+        }
+        nuevoA = ub ? en(a).map((id) => (id === ua ? ub : id)) : en(a).filter((id) => id !== ua);
+        nuevoB = ub ? en(b).map((id) => (id === ub ? ua : id)) : [ua];
+      }
       const cambios = [
-        { fecha: a, antes: en(a), despues: en(b) },
-        { fecha: b, antes: en(b), despues: en(a) },
+        { fecha: a, antes: en(a), despues: nuevoA },
+        { fecha: b, antes: en(b), despues: nuevoB },
       ];
 
       const { rows: us } = await client.query(

@@ -242,6 +242,20 @@
 .req-time { font-size: 11.5px; color: var(--text-faint); }
 .reject-box { display: flex; flex-direction: column; }
 
+/* registro de cambios y ventas (tutor) */
+.reg-fila { padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; }
+.reg-linea { display: flex; align-items: flex-start; gap: 9px; font-size: 13.5px; line-height: 1.35; }
+.reg-linea > :first-child { margin-top: 2px; }
+.reg-nota { font-size: 12.5px; color: var(--text-muted); font-style: italic; }
+.reg-total { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+.reg-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.reg-chips button {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer;
+  font-family: var(--font); font-size: 12.5px; font-weight: 600; padding: 7px 11px; border-radius: 99px; min-height: 34px;
+}
+.reg-chips button span { opacity: .65; margin-left: 2px; }
+.reg-chips button.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+
 /* flow */
 .flow-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .flow-steps { display: flex; gap: 6px; }
@@ -554,6 +568,8 @@
   border-top: 1px solid var(--border);
   padding: 8px 6px 22px;
 }
+/* seis pestañas: sus nombres no crecen con la letra grande, o la última se corta */
+.botnav-item { min-width: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .botnav-item {
   flex: 1;
   background: none; border: none;
@@ -567,6 +583,7 @@
 }
 .botnav-item.active { color: var(--accent); }
 .botnav-item span { font-size: 10.5px; font-weight: 600; letter-spacing: -0.1px; }
+@media (max-width: 359px) { .botnav-item span { font-size: 9px; letter-spacing: -0.2px; } }
 .botnav-item.admin.active { color: var(--accent); }
 
 /* ============================================================

@@ -102,6 +102,7 @@ function AppProvider({ children }) {
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#0D1318' : '#16304f');
   }, [theme]);
 
+  const [cambiosTab, setCambiosTab] = useState(null); // apartado con el que abrir Cambios (p. ej. 'registro')
   const [reqSeed, setReqSeed] = useState(null); // {fromDay, mode} to preload Cambios flow
   const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 900);
   useEffect(() => {
@@ -286,6 +287,7 @@ function AppProvider({ children }) {
     schedule, setSchedule, published, setPublished,
     calY, calM, loadMonth, refrescar, syncUsers,
     reqSeed, setReqSeed,
+    cambiosTab, setCambiosTab,
     isDesktop,
     toast, showToast,
   };

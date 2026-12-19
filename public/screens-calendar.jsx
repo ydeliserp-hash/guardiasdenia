@@ -27,30 +27,30 @@ function DayCell({ day, ids, dow, isToday, treatment, onClick, movible, elegido 
 
       {/* single resident */}
       {ua && !ub && (
-        <div className="fill-1" style={{ background: GD.pastel(ua) }}>
+        <div className="fill-1" data-uid={ua.id} style={{ background: GD.pastel(ua) }}>
           <span className="ini" style={tinta(ua)}>{ua.ini}</span>
         </div>
       )}
 
       {/* two residents — diagonal / seam split */}
       {ua && ub && (treatment === 'diagonal' || treatment === 'seam') && (<>
-        <div className="tri tri-a" style={{ background: GD.pastel(ua) }} />
-        <div className="tri tri-b" style={{ background: GD.pastel(ub) }} />
+        <div className="tri tri-a" data-uid={ua.id} style={{ background: GD.pastel(ua) }} />
+        <div className="tri tri-b" data-uid={ub.id} style={{ background: GD.pastel(ub) }} />
         {treatment === 'seam' && <div className="seam" style={{ transform: 'rotate(45deg)' }} />}
-        <span className="tri-ini a" style={tinta(ua)}>{ua.ini}</span>
-        <span className="tri-ini b" style={tinta(ub)}>{ub.ini}</span>
+        <span className="tri-ini a" data-uid={ua.id} style={tinta(ua)}>{ua.ini}</span>
+        <span className="tri-ini b" data-uid={ub.id} style={tinta(ub)}>{ub.ini}</span>
       </>)}
 
       {/* two residents — cuadros (horizontal halves) */}
       {ua && ub && treatment === 'split' && (<>
-        <div className="half half-top" style={{ background: GD.pastel(ua) }}><span style={tinta(ua)}>{ua.ini}</span></div>
-        <div className="half half-bot" style={{ background: GD.pastel(ub) }}><span style={tinta(ub)}>{ub.ini}</span></div>
+        <div className="half half-top" data-uid={ua.id} style={{ background: GD.pastel(ua) }}><span style={tinta(ua)}>{ua.ini}</span></div>
+        <div className="half half-bot" data-uid={ub.id} style={{ background: GD.pastel(ub) }}><span style={tinta(ub)}>{ub.ini}</span></div>
       </>)}
 
       {/* two residents — fichas: recuadros delimitados apilados */}
       {ua && ub && treatment === 'fichas' && (<>
-        <div className="ficha ficha-top" style={{ background: GD.pastel(ua), ...(tinta(ua) || {}) }}>{ua.ini}</div>
-        <div className="ficha ficha-bot" style={{ background: GD.pastel(ub), ...(tinta(ub) || {}) }}>{ub.ini}</div>
+        <div className="ficha ficha-top" data-uid={ua.id} style={{ background: GD.pastel(ua), ...(tinta(ua) || {}) }}>{ua.ini}</div>
+        <div className="ficha ficha-bot" data-uid={ub.id} style={{ background: GD.pastel(ub), ...(tinta(ub) || {}) }}>{ub.ini}</div>
       </>)}
     </button>
   );
@@ -65,8 +65,7 @@ function CalendarScreen() {
   const [assignOpen, setAssignOpen] = useState(null);
   const [confirmVaciar, setConfirmVaciar] = useState(false);
   const [vaciando, setVaciando] = useState(false);
-  const [elegirCon, setElegirCon] = useState(null);     // arrastre sobre un día con dos residentes: ¿con cuál?
-  const [confirmDias, setConfirmDias] = useState(null); // intercambio de días en un mes ya publicado
+  const [confirmCambio, setConfirmCambio] = useState(null); // arrastre en un mes ya publicado: { de, a }
   const editando = isStaff && editMode;
   const conDedo = window.matchMedia('(pointer: coarse)').matches;
   const gridRef = useRef(null);
@@ -196,61 +195,65 @@ function CalendarScreen() {
       .catch(e => { showToast(e.message, 'err'); loadMonth(y, m); });
   }
 
-  /* ---------- Arrastrar días ----------
-     Editando: intercambia los residentes de los dos días.
+  /* ---------- Arrastrar a un residente (de y a: { dia, uid }) ----------
+     Editando: sobre otro residente, se cambian el día; en un día vacío, se mueve.
      Fuera de la edición: suelto MI guardia sobre la de un compañero y se abre la
      solicitud de cambio ya rellena (no cambia nada hasta que la envíe). */
   const pila = (id) => ((GD.byId[id] || {}).nombre || 'Un residente').split(' ')[0];
-  const nombresDe = (d) => (schedule[d] || []).map(pila).join(' y ') || 'nadie';
-  const otrosDe = (d) => (shifts[d] || []).filter((id) => id !== current.id && GD.byId[id] && GD.byId[id].activo !== false);
   const movible = (d) => (editando
     ? (schedule[d] || []).length > 0
     : !!current.guardias && published && (shifts[d] || []).includes(current.id));
 
+  // cómo quedaría el mes
+  function trasCambio(mes, de, a) {
+    const enDe = mes[de.dia] || [], enA = mes[a.dia] || [];
+    const n = {
+      ...mes,
+      [de.dia]: a.uid ? enDe.map((id) => (id === de.uid ? a.uid : id)) : enDe.filter((id) => id !== de.uid),
+      [a.dia]: a.uid ? enA.map((id) => (id === a.uid ? de.uid : id)) : [de.uid],
+    };
+    for (const d of [de.dia, a.dia]) if (!n[d].length) delete n[d];
+    return n;
+  }
+
   function motivoNo(de, a) {
     if (!editando) {
-      if ((shifts[a] || []).includes(current.id)) return 'Ese día ya tienes guardia tú';
-      return otrosDe(a).length ? null : 'Suéltala sobre la guardia de un compañero';
+      if ((shifts[a.dia] || []).includes(current.id)) return 'Ese día ya tienes guardia tú';
+      const companero = a.uid && GD.byId[a.uid];
+      return companero && companero.activo !== false ? null : 'Suéltala sobre la guardia de un compañero';
     }
-    // días seguidos, mirando cómo quedaría el mes (entre un mes y otro lo mira el servidor)
-    const final = { ...schedule, [de]: schedule[a] || [], [a]: schedule[de] || [] };
-    for (const d of [de, a]) {
-      const mal = final[d].find((id) => [d - 1, d + 1].some((v) => (final[v] || []).includes(id)));
-      if (mal) return `${pila(mal)} tendría guardia dos días seguidos — no permitido`;
+    if (a.uid === de.uid) return `${pila(de.uid)} ya tiene guardia ese día`;
+    if ((schedule[a.dia] || []).includes(de.uid)) return `${pila(de.uid)} ya tiene guardia ese día`;
+    if (a.uid && (schedule[de.dia] || []).includes(a.uid)) return `${pila(a.uid)} ya tiene guardia el día ${de.dia}`;
+    // días seguidos (entre un mes y otro lo mira el servidor)
+    const final = trasCambio(schedule, de, a);
+    for (const [uid, d] of [[de.uid, a.dia], [a.uid, de.dia]]) {
+      if (uid && [d - 1, d + 1].some((v) => (final[v] || []).includes(uid))) return `${pila(uid)} tendría guardia dos días seguidos — no permitido`;
     }
     return null;
   }
 
-  async function intercambiarDias(de, a) {
-    setConfirmDias(null);
-    setSchedule((prev) => { // se ve al momento; si el servidor lo rechaza, se recarga el mes
-      const n = { ...prev, [de]: prev[a] || [], [a]: prev[de] || [] };
-      for (const d of [de, a]) if (!n[d].length) delete n[d];
-      return n;
-    });
+  async function aplicarCambio(de, a) {
+    setConfirmCambio(null);
+    setSchedule((prev) => trasCambio(prev, de, a)); // se ve al momento; si el servidor lo rechaza, se recarga el mes
     try {
-      await API.intercambiarDias(API.iso(y, m, de), API.iso(y, m, a));
-      showToast(`Cambiado: día ${de} ↔ día ${a}`);
+      await API.intercambiar(API.iso(y, m, de.dia), de.uid, API.iso(y, m, a.dia), a.uid);
+      showToast(a.uid ? `${pila(de.uid)}, al día ${a.dia}; ${pila(a.uid)}, al ${de.dia}` : `${pila(de.uid)} pasa del día ${de.dia} al ${a.dia}`);
     } catch (e) { showToast(e.message, 'err'); loadMonth(y, m); }
   }
 
-  function pedirCambio(de, a, target) {
-    setElegirCon(null);
-    setReqSeed({ fromDay: de, mode: 'intercambio', target, toDay: a });
-    go('changes');
-  }
-
   const recienArrastrado = useArrastre(gridRef, {
-    puede: movible,
+    // fuera de la edición solo se mueve la guardia propia, se pulse donde se pulse
+    coger: (dia, uid) => (!movible(dia) ? null : editando ? uid : current.id),
     motivo: motivoNo,
     aviso: (t) => showToast(t, 'err'),
     soltar: (de, a) => {
       if (editando) {
-        if (published) setConfirmDias({ de, a }); else intercambiarDias(de, a);
+        if (published) setConfirmCambio({ de, a }); else aplicarCambio(de, a);
         return;
       }
-      const otros = otrosDe(a);
-      if (otros.length === 1) pedirCambio(de, a, otros[0]); else setElegirCon({ de, a, otros });
+      setReqSeed({ fromDay: de.dia, mode: 'intercambio', target: a.uid, toDay: a.dia });
+      go('changes');
     },
   });
 
@@ -309,7 +312,7 @@ function CalendarScreen() {
       {editando && (
         <aside className={'card panel-asignar' + (assignOpen ? '' : ' vacio')} ref={panelRef}>
           {!assignOpen && (
-            <div className="panel-ayuda"><b>Toca un día</b> para elegir residentes, o <b>arrástralo</b> sobre otro para cambiarlos{conDedo ? ' (mantén pulsado un momento)' : ''}.</div>
+            <div className="panel-ayuda"><b>Toca un día</b> para elegir residentes, o <b>arrastra a un residente</b> a otro día para cambiarlo{conDedo ? ' (mantén pulsado un momento)' : ''}.</div>
           )}
           {assignOpen && (<>
             <div className="panel-cab">
@@ -414,28 +417,14 @@ function CalendarScreen() {
         <button className="btn btn-ghost" style={{ marginTop: 6 }} onClick={() => setConfirmVaciar(false)}>Cancelar</button>
       </Dialog>
 
-      {/* Arrastre sobre un día con dos compañeros: ¿con cuál? */}
-      <Dialog open={!!elegirCon} onClose={() => setElegirCon(null)}>
-        {elegirCon && (<>
-          <h3 className="dlg-title">¿Con quién quieres cambiar?</h3>
-          <p className="dlg-text">El {fechaLabel(elegirCon.a)} hay dos residentes de guardia.</p>
-          {elegirCon.otros.map((id) => (
-            <button key={id} className="btn btn-secondary" style={{ marginBottom: 8 }} onClick={() => pedirCambio(elegirCon.de, elegirCon.a, id)}>
-              <Avatar user={GD.byId[id]} size={24} /> {GD.byId[id].nombre}
-            </button>
-          ))}
-          <button className="btn btn-ghost" onClick={() => setElegirCon(null)}>Cancelar</button>
-        </>)}
-      </Dialog>
-
-      {/* Intercambiar días en un mes ya publicado: los residentes lo ven al momento */}
-      <Dialog open={!!confirmDias} onClose={() => setConfirmDias(null)}>
-        {confirmDias && (<>
-          <h3 className="dlg-title">¿Cambiar estos dos días?</h3>
-          <p className="dlg-text">El <b>{fechaLabel(confirmDias.de)}</b> quedará para <b>{nombresDe(confirmDias.a)}</b> y el <b>{fechaLabel(confirmDias.a)}</b>, para <b>{nombresDe(confirmDias.de)}</b>.</p>
+      {/* Arrastre en un mes ya publicado: los residentes lo ven al momento */}
+      <Dialog open={!!confirmCambio} onClose={() => setConfirmCambio(null)}>
+        {confirmCambio && (<>
+          <h3 className="dlg-title">¿Hacer este cambio?</h3>
+          <p className="dlg-text"><b>{pila(confirmCambio.de.uid)}</b> pasa al <b>{fechaLabel(confirmCambio.a.dia)}</b>{confirmCambio.a.uid && <> y <b>{pila(confirmCambio.a.uid)}</b>, al <b>{fechaLabel(confirmCambio.de.dia)}</b></>}.</p>
           <p className="dlg-text">El mes ya está publicado y la app no avisa de este cambio: díselo tú a los residentes.</p>
-          <button className="btn btn-primary" onClick={() => intercambiarDias(confirmDias.de, confirmDias.a)}>Sí, cambiar</button>
-          <button className="btn btn-ghost" style={{ marginTop: 6 }} onClick={() => setConfirmDias(null)}>Cancelar</button>
+          <button className="btn btn-primary" onClick={() => aplicarCambio(confirmCambio.de, confirmCambio.a)}>Sí, cambiar</button>
+          <button className="btn btn-ghost" style={{ marginTop: 6 }} onClick={() => setConfirmCambio(null)}>Cancelar</button>
         </>)}
       </Dialog>
 

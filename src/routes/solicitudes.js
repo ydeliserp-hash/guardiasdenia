@@ -83,6 +83,36 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
+// GET /solicitudes/registro?anio=  — SOLO tutor. Todos los cambios y ventas
+// (cesiones) del año de la guardia ofrecida, en cualquier estado, con quién los
+// resolvió y cuándo (sale de la auditoría). Sin la nota privada entre residentes.
+// ---------------------------------------------------------------------------
+router.get(
+  '/registro',
+  requireAuth,
+  requireRole('tutor'),
+  validate(z.object({ anio: z.coerce.number().int().min(2000).max(2100) }), 'query'),
+  asyncHandler(async (req, res) => {
+    const { rows } = await query(
+      `SELECT cr.*, r.actor_id AS resuelta_por, r.creado_en AS resuelta_en
+         FROM change_requests cr
+         LEFT JOIN LATERAL (
+           SELECT actor_id, creado_en FROM audit_log
+            WHERE entidad = 'solicitud' AND entidad_id = cr.id::text AND accion::text = cr.estado::text
+            ORDER BY creado_en DESC LIMIT 1
+         ) r ON TRUE
+        WHERE cr.guardia_de >= make_date($1, 1, 1) AND cr.guardia_de < make_date($1 + 1, 1, 1)
+        ORDER BY cr.updated_at DESC, cr.creada_en DESC`,
+      [req.query.anio],
+    );
+    res.json(rows.map((r) => {
+      const { nota, ...s } = serializeRequest(r);
+      return { ...s, resuelta_por: r.resuelta_por || null, resuelta_en: r.resuelta_en || null };
+    }));
+  }),
+);
+
+// ---------------------------------------------------------------------------
 // POST /solicitudes  — crear (residente/externo/r4; el tutor NO crea).
 // ---------------------------------------------------------------------------
 router.post(
