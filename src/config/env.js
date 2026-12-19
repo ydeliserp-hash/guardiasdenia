@@ -45,6 +45,13 @@ const env = {
   // y usar el pooler de transacciones de Supabase (puerto 6543).
   pgPoolMax: process.env.PG_POOL_MAX ? parseInt(process.env.PG_POOL_MAX, 10) : null,
 
+  // Entrar con Face ID / huella: el dominio exacto al que se atan las credenciales.
+  // Si algún día cambia la dirección de la app, hay que cambiarlo (y volver a activarlas).
+  webauthn: {
+    rpId: process.env.WEBAUTHN_RP_ID || 'guardiasdenia.vercel.app',
+    origin: process.env.WEBAUTHN_ORIGIN || 'https://guardiasdenia.vercel.app',
+  },
+
   jwtSecret: required('JWT_SECRET', 'dev-secret-no-usar-en-produccion'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
   jwtTempExpiresIn: process.env.JWT_TEMP_EXPIRES_IN || '15m',

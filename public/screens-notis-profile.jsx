@@ -336,6 +336,8 @@ function ProfileScreen() {
         </div>
       </>)}
 
+      <AccesoBio />
+
       <div className="section-label">Cuenta</div>
       <div className="card" style={{ padding: 4 }}>
         <button className="set-row danger" onClick={logout}>

@@ -37,7 +37,7 @@ function PassInput({ value, onChange, error, autoComplete, onEnter }) {
 }
 
 function AuthScreen() {
-  const { loginOk, showToast } = useApp();
+  const { loginOk, showToast, setOfertaBio } = useApp();
   const [mode, setMode] = useState('login'); // login | activar | crear
   const [dni, setDni] = useState('');
   const [pass, setPass] = useState('');
@@ -58,6 +58,7 @@ function AuthScreen() {
     try {
       const { token, user } = await API.login(dni.trim().toUpperCase(), pass);
       API.setToken(token);
+      setOfertaBio(true);
       await loginOk(user);
     } catch (ex) {
       setErr({ pass: ex.message });
@@ -94,7 +95,8 @@ function AuthScreen() {
     try {
       const { token, user } = await API.crearPassword(tempToken, p1);
       API.setToken(token);
-      showToast('Contraseña creada. ¡Bienvenida!');
+      showToast('Contraseña creada. ¡Ya estás dentro!');
+      setOfertaBio(true);
       await loginOk(user);
     } catch (ex) {
       setErr({ p2: ex.message });
@@ -113,6 +115,7 @@ function AuthScreen() {
 
       <div className="auth-card card">
         {mode === 'login' && (<>
+          <EntrarConBio ocupado={busy} alEntrar={async ({ token, user }) => { API.setToken(token); await loginOk(user); }} />
           <div className="field">
             <label className="field-label">DNI</label>
             <input className={'input' + (err.dni ? ' err' : '')} value={dni}

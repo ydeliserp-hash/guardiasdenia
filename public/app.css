@@ -169,13 +169,14 @@
 .auth-sub { font-size: 13.5px; color: var(--text-muted); margin: 5px 0 0; font-weight: 500; }
 .auth-card { width: 100%; padding: 22px 20px; }
 .auth-link {
-  display: block; width: 100%; text-align: center; margin-top: 14px;
+  display: block; width: 100%; text-align: center; margin-top: 6px; padding: 8px 4px; min-height: 40px;
   background: none; border: none; cursor: pointer;
   color: var(--accent); font-family: var(--font); font-size: 14px; font-weight: 600;
 }
 .auth-back {
   display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
-  color: var(--text-muted); font-size: 13.5px; font-weight: 600; margin-bottom: 8px;
+  color: var(--text-muted); font-size: 13.5px; font-weight: 600; margin-bottom: 4px;
+  background: none; border: none; min-height: 40px; padding: 8px 12px 8px 0;
 }
 .auth-foot {
   display: flex; align-items: center; gap: 6px; justify-content: center;
@@ -186,7 +187,7 @@
 .stat-table { padding: 6px 14px; }
 .stat-row {
   display: grid;
-  grid-template-columns: 1fr 46px 46px 46px 46px;
+  grid-template-columns: minmax(0, 1fr) 36px 44px 44px 44px;
   align-items: center; gap: 4px;
   padding: 11px 2px;
   border-bottom: 1px solid var(--border);
@@ -196,9 +197,9 @@
   font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
   color: var(--text-faint); padding: 10px 2px 8px;
 }
-.stat-h .stat-num, .stat-h .stat-wd { text-align: center; }
+.stat-row.stat-h .stat-num, .stat-h .stat-wd { text-align: center; font-size: inherit; font-weight: inherit; }
 .stat-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.sn-name { font-size: 13.5px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.sn-name { font-size: 13.5px; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
 .sn-meta { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
 .stat-num { text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat-wd { display: flex; justify-content: center; }
@@ -330,8 +331,9 @@
 .set-row {
   display: flex; align-items: center; gap: 13px; width: 100%;
   padding: 14px; background: none; border: none; cursor: pointer;
-  font-family: var(--font); font-size: 14.5px; font-weight: 500; color: var(--text);
+  font-family: var(--font); font-size: 14.5px; font-weight: 500; color: var(--text); text-align: left;
 }
+.set-row > svg, .set-row .set-toggle { flex-shrink: 0; }
 .set-row svg { color: var(--text-muted); }
 .set-row.danger, .set-row.danger svg { color: var(--red-text); }
 .set-row em { font-style: normal; }
@@ -591,6 +593,19 @@
    ============================================================ */
 .page-pad { padding: 18px; }
 .page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; margin: 4px 0 2px; }
+.page-title + .card { margin-top: 12px; }
+/* los botones no heredan la letra: sin esto, Safari pone la suya en las celdas y las pestañas */
+button, input, textarea, select { font-family: var(--font); }
+
+/* móviles muy estrechos */
+@media (max-width: 359px) {
+  .stat-table { padding: 6px 10px; }
+  .stat-row { grid-template-columns: minmax(0, 1fr) 28px 38px 38px 38px; gap: 2px; }
+  .stat-name { gap: 7px; }
+  .stat-h { font-size: 10px; letter-spacing: .1px; }
+  .cnt { padding-left: 4px; padding-right: 4px; }
+  .panel-cab span { display: none; }
+}
 .page-sub { font-size: 13.5px; color: var(--text-muted); margin: 0 0 18px; }
 
 .card {
@@ -743,6 +758,20 @@
 @keyframes pop { from { transform: scale(.92); opacity: 0; } }
 .sheet-title { font-size: 18px; font-weight: 700; margin: 2px 0 4px; letter-spacing: -0.3px; }
 .sheet-sub { font-size: 13px; color: var(--text-muted); margin: 0 0 16px; }
+/* botones fijos al pie de la hoja: llegan hasta el borde (la hoja tiene un margen
+   inferior por el que, si no, asomaba lo que pasa por debajo) */
+.sheet:has(.sheet-pie), .app-root.mobile-full .sheet:has(.sheet-pie) { padding-bottom: 0; }
+.sheet-pie {
+  position: sticky; bottom: 0; z-index: 2;
+  margin: 14px -18px 0; padding: 12px 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  background: var(--surface); box-shadow: 0 -10px 14px -12px rgba(0,0,0,0.25);
+}
+
+/* entrar con Face ID / huella */
+.bio-entrar { margin-bottom: 14px; }
+.bio-o { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--text-faint); font-size: 12.5px; font-weight: 600; }
+.bio-o::before, .bio-o::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.dlg-icon.bio { background: var(--accent-soft-2); color: var(--accent); }
 
 /* list row */
 .row {

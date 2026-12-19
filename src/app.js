@@ -8,6 +8,7 @@ const { query } = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/error');
 
 const authRoutes = require('./routes/auth');
+const passkeysRoutes = require('./routes/passkeys');
 const planesRoutes = require('./routes/planes');
 const guardiasRoutes = require('./routes/guardias');
 const estadisticasRoutes = require('./routes/estadisticas');
@@ -54,6 +55,7 @@ function createApp() {
   });
 
   // Rutas de la API.
+  app.use('/auth/passkey', passkeysRoutes);
   app.use('/auth', authRoutes);
   app.use('/planes', planesRoutes);
   app.use('/guardias', guardiasRoutes);

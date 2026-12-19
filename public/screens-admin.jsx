@@ -245,10 +245,7 @@ function AdminScreen() {
         </div>
         )}
         {/* Botón final siempre visible (fijo al pie de la hoja), activo al completar los datos */}
-        <div style={{
-          position: 'sticky', bottom: 0, margin: '14px -18px 0', padding: '12px 18px 4px',
-          background: 'var(--surface)', boxShadow: '0 -10px 14px -12px rgba(0,0,0,0.25)',
-        }}>
+        <div className="sheet-pie">
           <button className="btn btn-primary" style={{ width: '100%' }}
             disabled={saving || !completo} onClick={save}>
             <Icon name="check" size={17} /> {saving ? 'Creando…' : 'Aceptar'}
@@ -331,10 +328,7 @@ function AdminScreen() {
             </div>
           )}
 
-          <div style={{
-            position: 'sticky', bottom: 0, margin: '14px -18px 0', padding: '12px 18px 4px',
-            background: 'var(--surface)', boxShadow: '0 -10px 14px -12px rgba(0,0,0,0.25)',
-          }}>
+          <div className="sheet-pie">
             <button className="btn btn-primary" style={{ width: '100%' }}
               disabled={savingEdit || !completoE} onClick={guardarEdicion}>
               <Icon name="check" size={17} /> {savingEdit ? 'Guardando…' : 'Guardar cambios'}
@@ -353,7 +347,7 @@ function AdminScreen() {
       <Dialog open={confirmBaja} onClose={() => setConfirmBaja(false)}>
         {editing && (<>
           <h3 className="dlg-title">¿Dar de baja a {editing.nombre.split(' ')[0]}?</h3>
-          <p className="dlg-text">Dejará de poder entrar en la app y su color quedará libre. Su historial se conserva. Esta acción la puede revertir un administrador.</p>
+          <p className="dlg-text">Dejará de poder entrar en la app y su color quedará libre. Su historial se conserva. No se puede deshacer desde la app.</p>
           <button className="btn btn-danger" disabled={savingEdit} onClick={darDeBaja}>
             {savingEdit ? 'Dando de baja…' : 'Sí, dar de baja'}
           </button>
@@ -445,7 +439,7 @@ function HistorialScreen() {
       <h2 className="page-title" style={{ marginTop: 8 }}>Histórico</h2>
       <p className="page-sub">Registro inmutable de toda la actividad: solicitudes, planillas, usuarios y guardias.</p>
 
-      <div className="seg" style={{ marginBottom: 14 }}>
+      <div className="reg-chips">
         {AUD_FILTROS.map(f => (
           <button key={f.id} className={filtro === f.id ? 'on' : ''} onClick={() => setFiltro(f.id)}>{f.label}</button>
         ))}

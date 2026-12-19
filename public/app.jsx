@@ -102,6 +102,7 @@ function AppProvider({ children }) {
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#0D1318' : '#16304f');
   }, [theme]);
 
+  const [ofertaBio, setOfertaBio] = useState(false); // ofrecer Face ID tras entrar con contraseña
   const [cambiosTab, setCambiosTab] = useState(null); // apartado con el que abrir Cambios (p. ej. 'registro')
   const [reqSeed, setReqSeed] = useState(null); // {fromDay, mode} to preload Cambios flow
   const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 900);
@@ -288,6 +289,7 @@ function AppProvider({ children }) {
     calY, calM, loadMonth, refrescar, syncUsers,
     reqSeed, setReqSeed,
     cambiosTab, setCambiosTab,
+    ofertaBio, setOfertaBio,
     isDesktop,
     toast, showToast,
   };
@@ -440,6 +442,7 @@ function AppMain() {
         </Guardian>
       </div>
       {!noChrome && <BottomNav />}
+      <OfertaBio />
       <Toast />
     </div>
   );

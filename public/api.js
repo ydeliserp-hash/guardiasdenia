@@ -60,6 +60,13 @@
     primerAcceso: (dni, codigo) => call('/auth/primer-acceso', { method: 'POST', body: { dni, codigo } }),
     crearPassword: (tempToken, password) => call('/auth/crear-password', { method: 'POST', body: { tempToken, password } }),
     me: () => call('/auth/me'),
+    // Face ID / huella (ver passkeys.jsx)
+    passkeys: () => call('/auth/passkey'),
+    passkeyAltaOpciones: () => call('/auth/passkey/registro/opciones', { method: 'POST', body: {} }),
+    passkeyAlta: (body) => call('/auth/passkey/registro', { method: 'POST', body }),
+    passkeyQuitar: (id) => call('/auth/passkey/' + encodeURIComponent(id), { method: 'DELETE' }),
+    passkeyEntrarOpciones: () => call('/auth/passkey/entrar/opciones', { method: 'POST', body: {} }),
+    passkeyEntrar: (body) => call('/auth/passkey/entrar', { method: 'POST', body }),
 
     // --- Datos ---
     usuarios: () => call('/usuarios'),
