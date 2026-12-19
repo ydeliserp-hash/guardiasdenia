@@ -35,6 +35,9 @@ const altaSchema = z.object({
 const editarSchema = z.object({
   nombre: z.string().trim().min(1).optional(),
   trato: z.string().trim().min(1).optional(),
+  // Para nombres compuestos, donde no se pueden deducir: "Katterin Alicia
+  // Castillo Mariño" → KC (nombre y primer apellido), no KA.
+  iniciales: z.string().trim().min(1).max(2).toUpperCase().optional(),
   dni: z.string().trim().min(1).optional(),
   anio: z.string().trim().min(1).optional(),
   role: z.enum(ROLES).optional(),
@@ -171,7 +174,9 @@ router.patch(
         );
         if (dup.length) throw errores.conflicto('Ya existe otro usuario con ese DNI.');
       }
-      if (cambios.nombre && !cambios.iniciales) {
+      // Solo si el nombre cambia de verdad: el formulario lo envía siempre y
+      // editar otro campo (p. ej. R1 → R2) no debe tocar las iniciales.
+      if (cambios.nombre && cambios.nombre !== prev.nombre && !cambios.iniciales) {
         campos.iniciales = derivarIniciales(cambios.nombre);
       }
       const cols = Object.keys(campos);
