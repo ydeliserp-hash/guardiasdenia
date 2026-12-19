@@ -604,7 +604,6 @@ button, input, textarea, select { font-family: var(--font); }
   .stat-name { gap: 7px; }
   .stat-h { font-size: 10px; letter-spacing: .1px; }
   .cnt { padding-left: 4px; padding-right: 4px; }
-  .panel-cab span { display: none; }
 }
 .page-sub { font-size: 13.5px; color: var(--text-muted); margin: 0 0 18px; }
 

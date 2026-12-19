@@ -87,6 +87,7 @@
     asignarGuardia: (fechaIso, userIds) => call('/guardias/' + fechaIso, { method: 'PUT', body: { user_ids: userIds } }),
     // user_b vacío = trasladar a un día sin guardia
     intercambiar: (a, ua, b, ub) => call('/guardias/intercambiar', { method: 'POST', body: { dia_a: a, user_a: ua, dia_b: b, user_b: ub || undefined } }),
+    restaurarDias: (dias) => call('/guardias/restaurar', { method: 'POST', body: { dias } }), // deshacer y rehacer
     publicarPlan: (anio, mes1) => call('/planes/' + anio + '/' + mes1 + '/publicar', { method: 'POST', body: {} }),
     borradorPlan: (anio, mes1) => call('/planes/' + anio + '/' + mes1 + '/borrador', { method: 'POST', body: {} }),
     vaciarMes: (anio, mes1) => call('/planes/' + anio + '/' + mes1 + '/vaciar', { method: 'POST', body: {} }),

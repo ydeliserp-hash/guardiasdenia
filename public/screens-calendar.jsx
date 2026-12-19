@@ -58,7 +58,7 @@ function DayCell({ day, ids, dow, isToday, treatment, onClick, movible, elegido 
 
 function CalendarScreen() {
   const { calTreatment, schedule, isStaff, editMode, setEditMode, published, setPublished,
-          setReqSeed, go, showToast, setSchedule, current, calY, calM, loadMonth } = useApp();
+          setReqSeed, go, showToast, setSchedule, current, calY, calM, loadMonth, historial } = useApp();
   const [y, setY] = useState(calY);
   const [m, setM] = useState(calM); // 0-indexed
   const [open, setOpen] = useState(null); // day number
@@ -74,7 +74,8 @@ function CalendarScreen() {
   async function vaciarMesActual() {
     setVaciando(true);
     try {
-      const r = await API.vaciarMes(y, m + 1);
+      const dias = Object.entries(schedule).filter(([, ids]) => ids.length).map(([d, ids]) => ({ d: +d, antes: ids, despues: [] }));
+      const r = await historial.anotar({ y, m, texto: `vaciar ${GD.MONTHS[m]}`, dias }, () => API.vaciarMes(y, m + 1));
       await loadMonth(y, m);
       setConfirmVaciar(false);
       showToast(r.mensaje || 'Mes vaciado', 'warn');
@@ -185,14 +186,18 @@ function CalendarScreen() {
     if (i >= 0) cur.splice(i, 1);
     else if (cur.length < 2) cur.push(uid);
     else { showToast('Máximo 2 residentes por día', 'warn'); return; }
+    const dia = assignOpen, antes = schedule[dia] || [];
+    const nombre = ((GD.byId[uid] || {}).nombre || 'un residente').split(' ')[0];
     // actualización optimista + persistencia real en la API
     setSchedule(prev => {
       const n = { ...prev };
       if (cur.length) n[assignOpen] = cur; else delete n[assignOpen];
       return n;
     });
-    API.asignarGuardia(API.iso(y, m, assignOpen), cur)
-      .catch(e => { showToast(e.message, 'err'); loadMonth(y, m); });
+    historial.anotar(
+      { y, m, texto: i >= 0 ? `quitar a ${nombre} del día ${dia}` : `poner a ${nombre} el día ${dia}`, dias: [{ d: dia, antes, despues: cur }] },
+      () => API.asignarGuardia(API.iso(y, m, dia), cur),
+    ).catch(e => { showToast(e.message, 'err'); loadMonth(y, m); });
   }
 
   /* ---------- Arrastrar a un residente (de y a: { dia, uid }) ----------
@@ -235,12 +240,51 @@ function CalendarScreen() {
 
   async function aplicarCambio(de, a) {
     setConfirmCambio(null);
+    const texto = a.uid ? `${pila(de.uid)}, al día ${a.dia}; ${pila(a.uid)}, al ${de.dia}` : `${pila(de.uid)} pasa del día ${de.dia} al ${a.dia}`;
+    const final = trasCambio(schedule, de, a);
+    const dias = [de.dia, a.dia].map((d) => ({ d, antes: schedule[d] || [], despues: final[d] || [] }));
     setSchedule((prev) => trasCambio(prev, de, a)); // se ve al momento; si el servidor lo rechaza, se recarga el mes
     try {
-      await API.intercambiar(API.iso(y, m, de.dia), de.uid, API.iso(y, m, a.dia), a.uid);
-      showToast(a.uid ? `${pila(de.uid)}, al día ${a.dia}; ${pila(a.uid)}, al ${de.dia}` : `${pila(de.uid)} pasa del día ${de.dia} al ${a.dia}`);
+      await historial.anotar({ y, m, texto, dias }, () => API.intercambiar(API.iso(y, m, de.dia), de.uid, API.iso(y, m, a.dia), a.uid));
+      showToast(texto);
     } catch (e) { showToast(e.message, 'err'); loadMonth(y, m); }
   }
+
+  /* ---------- Deshacer / rehacer: Ctrl+Z, Ctrl+Y o los botones del panel ---------- */
+  async function mover(rehacer) {
+    try {
+      const x = await (rehacer ? historial.rehacer() : historial.deshacer());
+      if (!x) { showToast(rehacer ? 'No hay nada que rehacer' : 'No hay nada que deshacer', 'warn'); return; }
+      if (x.y === y && x.m === m) {
+        setSchedule((prev) => {
+          const n = { ...prev };
+          for (const { d, antes, despues } of x.dias) { const l = rehacer ? despues : antes; if (l.length) n[d] = l; else delete n[d]; }
+          return n;
+        });
+      } else { setY(x.y); setM(x.m); } // el cambio era de otro mes: se enseña
+      showToast(`${rehacer ? 'Rehecho' : 'Deshecho'}: ${x.texto}`);
+    } catch (e) { showToast(e.message, 'err'); loadMonth(y, m); }
+  }
+  const teclado = useRef(null);
+  teclado.current = (e) => {
+    const k = (e.key || '').toLowerCase();
+    if (!editando || !(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y')) return;
+    if (e.target.closest && e.target.closest('input, textarea')) return;          // ahí, el deshacer del texto
+    e.preventDefault();
+    if (e.repeat || document.querySelector('.scrim, .fantasma')) return;          // tecla mantenida, ventana abierta o arrastrando
+    mover(k === 'y' || e.shiftKey);
+  };
+  useEffect(() => {
+    const f = (e) => teclado.current(e);
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
+  const botonesDeshacer = (
+    <div className="panel-hist">
+      <button aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled={!historial.hayAtras} onClick={() => mover(false)}><Icon name="undo" size={19} /></button>
+      <button aria-label="Rehacer" title="Rehacer (Ctrl+Y)" disabled={!historial.hayAdelante} onClick={() => mover(true)}><Icon name="redo" size={19} /></button>
+    </div>
+  );
 
   const recienArrastrado = useArrastre(gridRef, {
     // fuera de la edición solo se mueve la guardia propia, se pulse donde se pulse
@@ -312,11 +356,15 @@ function CalendarScreen() {
       {editando && (
         <aside className={'card panel-asignar' + (assignOpen ? '' : ' vacio')} ref={panelRef}>
           {!assignOpen && (
-            <div className="panel-ayuda"><b>Toca un día</b> para elegir residentes, o <b>arrastra a un residente</b> a otro día para cambiarlo{conDedo ? ' (mantén pulsado un momento)' : ''}.</div>
+            <div className="panel-ayuda">
+              <div><b>Toca un día</b> para elegir residentes, o <b>arrastra a un residente</b> a otro día para cambiarlo{conDedo ? ' (mantén pulsado un momento)' : ''}.{!conDedo && <> <b>Ctrl+Z</b> deshace el último cambio.</>}</div>
+              {botonesDeshacer}
+            </div>
           )}
           {assignOpen && (<>
             <div className="panel-cab">
-              <div><b>{fechaLabel(assignOpen)}</b><span>Uno o dos residentes</span></div>
+              <b>{fechaLabel(assignOpen)}</b>
+              {botonesDeshacer}
               <button className="btn btn-primary btn-sm" onClick={() => setAssignOpen(null)}>Hecho</button>
             </div>
             <div className="panel-resis">
@@ -410,7 +458,7 @@ function CalendarScreen() {
       {/* Confirmación de vaciado del mes */}
       <Dialog open={confirmVaciar} onClose={() => setConfirmVaciar(false)}>
         <h3 className="dlg-title">¿Vaciar {GD.MONTHS[m]} {y}?</h3>
-        <p className="dlg-text">Se eliminarán <b>todas las guardias del mes</b>. Útil para limpiar datos de prueba o rehacer la planilla desde cero. Esta acción no se puede deshacer.</p>
+        <p className="dlg-text">Se eliminarán <b>todas las guardias del mes</b>. Útil para rehacer la planilla desde cero. Podrás deshacerlo mientras no cierres la app.</p>
         <button className="btn btn-danger" disabled={vaciando} onClick={vaciarMesActual}>
           {vaciando ? 'Vaciando…' : 'Sí, vaciar el mes'}
         </button>

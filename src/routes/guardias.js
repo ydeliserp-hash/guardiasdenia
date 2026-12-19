@@ -55,40 +55,116 @@ async function exigirSinConsecutivos(client, uid, nombre, fecha) {
   }
 }
 
+/** Guardias actuales de esas fechas, bloqueadas hasta el final de la transacción → fecha ⇒ [userId] */
+async function leerDias(client, fechas) {
+  const { rows } = await client.query(
+    'SELECT fecha, user_id FROM shifts WHERE fecha = ANY($1::date[]) ORDER BY fecha, slot FOR UPDATE',
+    [fechas],
+  );
+  return (f) => rows.filter((r) => toISODate(r.fecha) === f).map((r) => r.user_id);
+}
+
+/**
+ * Deja cada día de `cambios` ({ fecha, antes, despues }) como diga `despues`, todo
+ * de una vez. Las reglas se miran sobre el resultado FINAL: hacerlo día a día
+ * fallaría con días contiguos, por los estados intermedios.
+ */
+async function aplicarDias(client, cambios, { actorId, detalle, permitirBajas = false }) {
+  const { rows: us } = await client.query(
+    'SELECT id, nombre, activo, hace_guardias FROM users WHERE id = ANY($1)',
+    [[...new Set(cambios.flatMap((c) => c.despues))]],
+  );
+  const porId = Object.fromEntries(us.map((u) => [u.id, u]));
+
+  await client.query('DELETE FROM shifts WHERE fecha = ANY($1::date[])', [cambios.map((c) => c.fecha)]);
+  const planes = {};
+  for (const c of cambios) {
+    const mes = c.fecha.slice(0, 7);
+    planes[mes] = planes[mes] || await getOrCreatePlan(client, yearOf(c.fecha), monthOf(c.fecha));
+    for (const [i, uid] of c.despues.entries()) {
+      if (!porId[uid]) throw errores.validacion('Uno de los residentes ya no existe.');
+      await client.query(
+        'INSERT INTO shifts (fecha, user_id, plan_id, slot) VALUES ($1, $2, $3, $4)',
+        [c.fecha, uid, planes[mes].id, i + 1],
+      );
+    }
+  }
+  for (const c of cambios) {
+    for (const uid of c.despues.filter((id) => !c.antes.includes(id))) {
+      const u = porId[uid];
+      if (!permitirBajas) {
+        if (!u.activo) throw errores.validacion(`${u.nombre} está dado de baja y no puede recibir guardias nuevas.`);
+        if (!u.hace_guardias) throw errores.validacion(`${u.nombre} no hace guardias.`);
+      }
+      await exigirSinConsecutivos(client, uid, u.nombre, c.fecha);
+    }
+    await registrarAuditoria(client, {
+      entidad: 'guardia',
+      entidadId: c.fecha,
+      accion: 'asignacion_guardia',
+      actorId,
+      detalle: { fecha: c.fecha, antes: c.antes, despues: c.despues, plan_id: planes[c.fecha.slice(0, 7)].id, ...detalle },
+    });
+  }
+}
+
+const fechaISO = z.string().refine(isValidISODate, 'Las fechas deben tener formato YYYY-MM-DD y ser válidas.');
+const CAMBIADO = 'El calendario ha cambiado mientras tanto. Míralo de nuevo y repite el cambio.';
+
+// POST /guardias/restaurar  (r4/tutor)  { dias: [{ fecha, antes, despues }] }
+// Deshacer y rehacer (Ctrl+Z). `antes` es lo que hay ahora según quien deshace: si
+// alguien lo ha tocado entretanto, no se pisa y se avisa. Permite devolver su
+// guardia a quien está de baja, porque es volver a como estaba.
+router.post(
+  '/restaurar',
+  requireAuth,
+  requireRole('r4', 'tutor'),
+  validate(z.object({
+    dias: z.array(z.object({
+      fecha: fechaISO,
+      antes: z.array(z.string().min(1)).max(2),
+      despues: z.array(z.string().min(1)).max(2).refine((l) => new Set(l).size === l.length, 'Residente repetido.'),
+    })).min(1).max(31),
+  })),
+  asyncHandler(async (req, res) => {
+    const { dias } = req.body;
+    if (new Set(dias.map((d) => d.fecha)).size !== dias.length) throw errores.validacion('Hay un día repetido.');
+    await withTransaction(async (client) => {
+      const en = await leerDias(client, dias.map((d) => d.fecha));
+      if (dias.some((d) => JSON.stringify(en(d.fecha)) !== JSON.stringify(d.antes))) {
+        throw errores.conflicto('No se puede deshacer: alguien ha cambiado esos días después.');
+      }
+      await aplicarDias(client, dias, { actorId: req.user.id, detalle: { deshacer: true }, permitirBajas: true });
+    });
+    res.json({ ok: true });
+  }),
+);
+
 // POST /guardias/intercambiar  (r4/tutor)  { dia_a, dia_b, user_a?, user_b? }
 // Arrastrar en la edición del calendario:
 //   · con user_a y user_b: esos dos residentes se cambian el día;
 //   · solo con user_a: pasa del día a al día b, que tiene que estar vacío;
 //   · sin residentes: se intercambian los dos días enteros.
-// Va en una sola transacción y las reglas se miran sobre el resultado FINAL:
-// hacerlo con dos PUT fallaría al cambiar días contiguos, por el estado intermedio.
 router.post(
   '/intercambiar',
   requireAuth,
   requireRole('r4', 'tutor'),
   validate(z.object({
-    dia_a: z.string(), dia_b: z.string(), user_a: z.string().min(1).optional(), user_b: z.string().min(1).optional(),
+    dia_a: fechaISO, dia_b: fechaISO, user_a: z.string().min(1).optional(), user_b: z.string().min(1).optional(),
   })),
   asyncHandler(async (req, res) => {
     const { dia_a: a, dia_b: b, user_a: ua, user_b: ub } = req.body;
-    if (!isValidISODate(a) || !isValidISODate(b)) {
-      throw errores.validacion('Las fechas deben tener formato YYYY-MM-DD y ser válidas.');
-    }
     if (a === b) throw errores.validacion('Elige dos días distintos.');
     if (ub && !ua) throw errores.validacion('Falta el residente del primer día.');
 
     const dias = await withTransaction(async (client) => {
-      const { rows } = await client.query(
-        'SELECT fecha, user_id FROM shifts WHERE fecha = ANY($1::date[]) ORDER BY fecha, slot FOR UPDATE',
-        [[a, b]],
-      );
-      if (!rows.length) throw errores.validacion('Ninguno de los dos días tiene guardia.');
-      const en = (f) => rows.filter((r) => toISODate(r.fecha) === f).map((r) => r.user_id);
+      const en = await leerDias(client, [a, b]);
+      if (!en(a).length && !en(b).length) throw errores.validacion('Ninguno de los dos días tiene guardia.');
       let nuevoA = en(b), nuevoB = en(a);
       if (ua) {
         // el calendario pudo cambiar desde otro dispositivo mientras se arrastraba
         if (!en(a).includes(ua) || (ub ? !en(b).includes(ub) : en(b).length > 0)) {
-          throw errores.conflicto('El calendario ha cambiado mientras tanto. Míralo de nuevo y repite el cambio.');
+          throw errores.conflicto(CAMBIADO);
         }
         if (en(b).includes(ua) || en(a).includes(ub)) {
           throw errores.reglaNegocio('Ese residente ya tiene guardia ese día.');
@@ -100,38 +176,7 @@ router.post(
         { fecha: a, antes: en(a), despues: nuevoA },
         { fecha: b, antes: en(b), despues: nuevoB },
       ];
-
-      const { rows: us } = await client.query(
-        'SELECT id, nombre, activo, hace_guardias FROM users WHERE id = ANY($1)',
-        [[...new Set(rows.map((r) => r.user_id))]],
-      );
-      const porId = Object.fromEntries(us.map((u) => [u.id, u]));
-
-      await client.query('DELETE FROM shifts WHERE fecha = ANY($1::date[])', [[a, b]]);
-      for (const c of cambios) {
-        c.plan = await getOrCreatePlan(client, yearOf(c.fecha), monthOf(c.fecha));
-        for (const [i, uid] of c.despues.entries()) {
-          await client.query(
-            'INSERT INTO shifts (fecha, user_id, plan_id, slot) VALUES ($1, $2, $3, $4)',
-            [c.fecha, uid, c.plan.id, i + 1],
-          );
-        }
-      }
-      for (const c of cambios) {
-        for (const uid of c.despues.filter((id) => !c.antes.includes(id))) {
-          const u = porId[uid];
-          if (!u.activo) throw errores.validacion(`${u.nombre} está dado de baja y no puede recibir guardias nuevas.`);
-          if (!u.hace_guardias) throw errores.validacion(`${u.nombre} no hace guardias.`);
-          await exigirSinConsecutivos(client, uid, u.nombre, c.fecha);
-        }
-        await registrarAuditoria(client, {
-          entidad: 'guardia',
-          entidadId: c.fecha,
-          accion: 'asignacion_guardia',
-          actorId: req.user.id,
-          detalle: { fecha: c.fecha, antes: c.antes, despues: c.despues, plan_id: c.plan.id, intercambio_dias: [a, b] },
-        });
-      }
+      await aplicarDias(client, cambios, { actorId: req.user.id, detalle: { intercambio_dias: [a, b] } });
       return Object.fromEntries(cambios.map((c) => [c.fecha, c.despues]));
     });
 

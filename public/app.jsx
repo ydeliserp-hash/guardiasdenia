@@ -102,6 +102,7 @@ function AppProvider({ children }) {
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#0D1318' : '#16304f');
   }, [theme]);
 
+  const historial = useDeshacer(); // cambios del calendario que se pueden deshacer
   const [ofertaBio, setOfertaBio] = useState(false); // ofrecer Face ID tras entrar con contraseña
   const [cambiosTab, setCambiosTab] = useState(null); // apartado con el que abrir Cambios (p. ej. 'registro')
   const [reqSeed, setReqSeed] = useState(null); // {fromDay, mode} to preload Cambios flow
@@ -197,7 +198,8 @@ function AppProvider({ children }) {
     setAuthed(false); setCurrent(null);
     setScreen('calendar'); setEditMode(false);
     setRequests([]); setNotis([]); setSchedule({});
-  }, []);
+    historial.limpiar();
+  }, [historial]);
 
   // restaurar sesión guardada al abrir la app
   useEffect(() => {
@@ -290,6 +292,7 @@ function AppProvider({ children }) {
     reqSeed, setReqSeed,
     cambiosTab, setCambiosTab,
     ofertaBio, setOfertaBio,
+    historial,
     isDesktop,
     toast, showToast,
   };
