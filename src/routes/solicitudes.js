@@ -358,7 +358,9 @@ router.post(
           tipo: 'aprobada',
           icono: 'check',
           titulo: 'Cambio aprobado por el tutor',
-          cuerpo: `El ${request.tipo === 'intercambio' ? 'intercambio' : 'la cesión'} ha sido aprobado y ya está aplicado en el calendario.`,
+          cuerpo: request.tipo === 'intercambio'
+            ? 'El intercambio ha sido aprobado y ya está aplicado en el calendario.'
+            : 'La cesión ha sido aprobada y ya está aplicada en el calendario.',
           refRequestId: request.id,
         });
       }
