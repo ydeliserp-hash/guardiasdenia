@@ -1,5 +1,5 @@
 /* ============================================================
-   Notificaciones + Perfil
+   Notificaciones + Ajustes
    ============================================================ */
 
 const NOTI_ICON = { swap: 'swap', cal: 'calendar', clock: 'clock', check: 'check-circle', bell: 'bell' };
@@ -64,7 +64,7 @@ function NotificationsScreen() {
 }
 window.NotificationsScreen = NotificationsScreen;
 
-/* ---------- Notificaciones push (toggle del Perfil) ---------- */
+/* ---------- Notificaciones push (toggle de Ajustes) ---------- */
 function PushToggle() {
   const { showToast } = useApp();
   const soportado = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -208,7 +208,7 @@ function SyncCalendario() {
 }
 window.SyncCalendario = SyncCalendario;
 
-/* ---------- Perfil ---------- */
+/* ---------- Ajustes (antes «Perfil») ---------- */
 function ProfileScreen() {
   const { current, theme, toggleTheme, calTreatment, setCalTreatment, logout } = useApp();
   const s = (GD.STATS[GD.YEAR] || {})[current.id];
@@ -248,7 +248,7 @@ function ProfileScreen() {
 
   return (
     <div className="page-pad">
-      <h2 className="page-title">Perfil</h2>
+      <h2 className="page-title">Ajustes</h2>
 
       <div className="card prof-card">
         <div className="prof-avatar"><Avatar user={current} size={64} /></div>

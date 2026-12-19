@@ -25,7 +25,7 @@ const FONTS = {
 function applyFont(key) {
   document.documentElement.style.setProperty('--font', FONTS[key] || FONTS.inter);
 }
-// Aplica la letra guardada por el usuario al arrancar (Perfil → Apariencia).
+// Aplica la letra guardada por el usuario al arrancar (Ajustes → Apariencia).
 applyFont(localStorage.getItem('gd_font') || 'inter');
 
 // Tamaño de letra de la app (escala global del texto, sin tocar el diseño).
@@ -66,7 +66,7 @@ function AppProvider({ children }) {
   const [current, setCurrent] = useState(null);
   const [screen, setScreen] = useState('calendar');
   const [prevScreen, setPrevScreen] = useState('calendar');
-  // Vista de calendario elegida en Perfil: se recuerda en este dispositivo.
+  // Vista de calendario elegida en Ajustes: se recuerda en este dispositivo.
   const [calTreatment, setVista] = useState(() => {
     const v = localStorage.getItem('gd_vista');
     return ['diagonal', 'fichas', 'split'].includes(v) ? v : 'diagonal';
@@ -329,7 +329,7 @@ function BottomNav() {
     { id: 'calendar', label: 'Calendario', icon: 'calendar' },
     { id: 'stats', label: 'Estadísticas', icon: 'stats' },
     { id: 'changes', label: 'Cambios', icon: 'swap' },
-    { id: 'profile', label: 'Perfil', icon: 'user' },
+    { id: 'profile', label: 'Ajustes', icon: 'gear' },
   ];
   if (isStaff) items.push({ id: 'admin', label: 'Admin', icon: 'shield' });
   items.push({ id: 'externas', label: 'Externas', icon: 'moon' });
@@ -476,7 +476,7 @@ function DeskRail() {
     { id: 'calendar', label: 'Calendario', icon: 'calendar' },
     { id: 'stats', label: 'Estadísticas', icon: 'stats' },
     { id: 'changes', label: 'Cambios', icon: 'swap' },
-    { id: 'profile', label: 'Perfil', icon: 'user' },
+    { id: 'profile', label: 'Ajustes', icon: 'gear' },
   ];
   if (isStaff) items.push({ id: 'admin', label: 'Administración', icon: 'shield' });
   items.push({ id: 'externas', label: 'Guardias externas', icon: 'moon' });
@@ -564,7 +564,7 @@ function TweaksBridge() {
   const { theme, setTheme, calTreatment, setCalTreatment, showToast } = useApp();
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   useEffect(() => { applyAccent(t.accent); }, [t.accent]);
-  // (letra y vista NO se aplican al arrancar: pisarían lo guardado en Perfil)
+  // (letra y vista NO se aplican al arrancar: pisarían lo guardado en Ajustes)
   const cellOpts = [
     { value: 'diagonal', label: 'Diagonal' },
     { value: 'fichas', label: 'Fichas' },
