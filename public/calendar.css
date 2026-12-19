@@ -35,7 +35,11 @@
 /* a single day cell */
 .cell {
   position: relative;
-  aspect-ratio: 1 / 1.16;
+  /* las letras se miden en cqw (% del ancho del recuadro): así caben igual en
+     un móvil estrecho que en uno ancho. Los px son para navegadores antiguos. */
+  container-type: inline-size;
+  padding: 0;
+  aspect-ratio: 1 / 1.2;
   border-radius: 11px;
   overflow: hidden;
   background: var(--surface);
@@ -51,7 +55,7 @@
 .cell .daynum {
   position: absolute; z-index: 4;
   top: 4px; left: 5px;
-  font-size: 10px; font-weight: 700;
+  font-size: 10px; font-size: clamp(8.5px, 22cqw, 12px); font-weight: 700;
   color: var(--pastel-ink);
   line-height: 1;
 }
@@ -59,9 +63,10 @@
 /* weekend: shaded chip behind the number */
 .cell.we .daynum {
   background: var(--weekend-shade);
-  padding: 1px 4px; border-radius: 6px;
-  top: 3px; left: 3px;
+  padding: 1px 3px; border-radius: 6px;
+  top: 2px; left: 2px;
 }
+.dk-content .cell.we .daynum { top: 6px; left: 5px; }
 .cell.empty-day.we .daynum { color: var(--text); }
 
 .cell.today { box-shadow: 0 0 0 2px var(--accent); border-color: transparent; }
@@ -71,8 +76,8 @@
 .fill-1 .ini {
   position: absolute; inset: 0;
   display: flex; align-items: flex-end; justify-content: center;
-  padding-bottom: 7px;
-  font-size: 13px; font-weight: 800; color: var(--pastel-ink);
+  padding-bottom: 12%; line-height: 1;
+  font-size: 15px; font-size: clamp(11px, 33cqw, 18px); font-weight: 800; color: var(--pastel-ink);
   letter-spacing: -0.3px;
 }
 
@@ -85,24 +90,25 @@
 
 .tri-ini {
   position: absolute; z-index: 3;
-  font-size: 10px; font-weight: 800; color: var(--pastel-ink);
+  font-size: 12px; font-size: clamp(9px, 25cqw, 14px); font-weight: 800; color: var(--pastel-ink);
   letter-spacing: -0.3px; line-height: 1;
 }
-.tri-ini.a { top: 5px; right: 5px; }      /* upper-right area of upper-left triangle */
-.tri-ini.b { bottom: 5px; left: 5px; }    /* lower-left area of lower-right triangle */
+/* cada una dentro de su triángulo: A bajo el número, B en la esquina opuesta */
+.tri-ini.a { top: 29%; left: 7%; }
+.tri-ini.b { bottom: 9%; right: 10%; }
 
-/* Treatment: cuadros — two stacked halves */
+/* Treatment: cuadros — dos bloques apilados. El de arriba es más alto porque
+   también aloja el número del día: número arriba, iniciales debajo. */
 .half {
-  position: absolute; left: 0; right: 0; height: 50%;
+  position: absolute; left: 0; right: 0;
   display: flex; align-items: center; justify-content: center;
 }
-.half-top { top: 0; }
-.half-bot { bottom: 0; }
+.half-top { top: 0; height: 60%; align-items: flex-end; padding-bottom: 5%; }
+.half-bot { bottom: 0; height: 40%; }
 .half span {
-  font-size: 11px; font-weight: 800; color: var(--pastel-ink); letter-spacing: -0.3px;
+  font-size: 13px; font-size: clamp(9.5px, 28cqw, 15px); font-weight: 800; color: var(--pastel-ink);
+  letter-spacing: -0.3px; line-height: 1;
 }
-.half-top span { transform: translateY(3px); }
-.half-bot span { transform: translateY(-2px); }
 
 /* Treatment 2: crisp white seam along the diagonal */
 .seam {
@@ -193,26 +199,23 @@
 .ct-chip b { font-size: 10.5px; font-weight: 800; }
 .ct-empty { font-size: 12.5px; color: var(--text-faint); font-style: italic; }
 
-/* ---------- Móvil: iniciales de residentes un poco más grandes ---------- */
-.app-root.mobile-full .fill-1 .ini { font-size: 15px; }
-.app-root.mobile-full .tri-ini { font-size: 12px; }
-.app-root.mobile-full .half span { font-size: 13px; }
+/* Letra «Extra»: en los recuadros crece algo menos para que siga cabiendo */
+html[data-fs='extra'] .cell { -webkit-text-size-adjust: 112%; text-size-adjust: 112%; }
 .app-root.mobile-full .cell.corners-mode .corner-pill { font-size: 12px; }
 
 /* ---------- Vista "Fichas": cada residente en su recuadro delimitado ---------- */
 .ficha {
   position: absolute; left: 3px; right: 3px; z-index: 2;
-  /* deja libre la franja superior para el número del día */
-  height: calc(50% - 11px);
-  border-radius: 8px;
+  /* deja libre la franja superior (31 %) para el número del día */
+  height: 30%;
+  border-radius: 7px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 10.5px; font-weight: 800; color: var(--pastel-ink); letter-spacing: -0.3px;
+  font-size: 12px; font-size: clamp(9px, 26cqw, 14px); font-weight: 800; color: var(--pastel-ink); letter-spacing: -0.3px;
   line-height: 1;
   box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.10);
 }
-.ficha-top { top: 17px; }
-.ficha-bot { bottom: 3px; }
-.app-root.mobile-full .ficha { font-size: 12px; }
+.ficha-top { top: 31%; }
+.ficha-bot { bottom: 4%; }
 
 /* Modo fichas: el número del día va sobre el fondo de la celda → color del tema */
 .cell.fichas-mode .daynum { color: var(--text); }

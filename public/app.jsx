@@ -32,6 +32,7 @@ applyFont(localStorage.getItem('gd_font') || 'inter');
 const FONT_SIZES = { pequena: '92%', normal: '100%', grande: '112%', extra: '124%' };
 function applyFontSize(key) {
   const v = FONT_SIZES[key] || '100%';
+  document.documentElement.dataset.fs = key;
   document.documentElement.style.webkitTextSizeAdjust = v;
   document.documentElement.style.textSizeAdjust = v;
 }
@@ -65,7 +66,12 @@ function AppProvider({ children }) {
   const [current, setCurrent] = useState(null);
   const [screen, setScreen] = useState('calendar');
   const [prevScreen, setPrevScreen] = useState('calendar');
-  const [calTreatment, setCalTreatment] = useState('diagonal');
+  // Vista de calendario elegida en Perfil: se recuerda en este dispositivo.
+  const [calTreatment, setVista] = useState(() => {
+    const v = localStorage.getItem('gd_vista');
+    return ['diagonal', 'fichas', 'split'].includes(v) ? v : 'diagonal';
+  });
+  const setCalTreatment = useCallback((v) => { localStorage.setItem('gd_vista', v); setVista(v); }, []);
   const [editMode, setEditMode] = useState(false);
 
   // estado real, cargado desde la API tras el login
@@ -100,7 +106,8 @@ function AppProvider({ children }) {
   const showToast = useCallback((msg, kind = 'ok') => {
     setToast({ msg, kind, id: Date.now() });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
+    // los errores, más rato: suelen explicar qué corregir
+    toastTimer.current = setTimeout(() => setToast(null), kind === 'err' ? 6000 : 2600);
   }, []);
 
   /* ---- sincronización con la API ---- */
@@ -535,8 +542,7 @@ function TweaksBridge() {
   const { theme, setTheme, calTreatment, setCalTreatment, showToast } = useApp();
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   useEffect(() => { applyAccent(t.accent); }, [t.accent]);
-  useEffect(() => { applyFont(t.font); }, [t.font]);
-  useEffect(() => { if (t.cell && t.cell !== calTreatment) setCalTreatment(t.cell); }, []); // eslint-disable-line
+  // (letra y vista NO se aplican al arrancar: pisarían lo guardado en Perfil)
   const cellOpts = [
     { value: 'diagonal', label: 'Diagonal' },
     { value: 'fichas', label: 'Fichas' },
@@ -560,7 +566,7 @@ function TweaksBridge() {
       <TweakSection label="Tipografía" />
       <TweakRadio label="Formato de letra" value={t.font}
         options={fontOpts}
-        onChange={v => setTweak('font', v)} />
+        onChange={v => { applyFont(v); setTweak('font', v); }} />
       <TweakSection label="Notificaciones" />
       <TweakToggle label="Notificaciones push" value={t.push}
         onChange={v => { setTweak('push', v); showToast(v ? 'Notificaciones push activadas' : 'Notificaciones push desactivadas', v ? 'ok' : 'warn'); }} />

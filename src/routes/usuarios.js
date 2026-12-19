@@ -115,8 +115,11 @@ router.post(
       if (color && await colorOcupado(client, color)) {
         throw errores.conflicto(`El color "${color}" ya está en uso por otro usuario activo.`);
       }
-      const { rows: dniRows } = await client.query('SELECT 1 FROM users WHERE dni = $1', [dni]);
-      if (dniRows.length) throw errores.conflicto('Ya existe un usuario con ese DNI.');
+      const { rows: dniRows } = await client.query('SELECT nombre, activo FROM users WHERE dni = $1', [dni]);
+      if (dniRows.length) {
+        const { nombre: otro, activo } = dniRows[0];
+        throw errores.conflicto(`Ese DNI ya es de ${otro}${activo ? '' : ', que está de baja'}. No puede haber dos usuarios con el mismo DNI.`);
+      }
 
       const { rows } = await client.query(
         `INSERT INTO users
