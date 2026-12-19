@@ -12,11 +12,27 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#16304f">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="calendar.css">
+<script>
+/* Pide ya los datos del calendario, mientras se descarga la app (los recoge api.js).
+   El mes es el actual o, antes de 2027, enero de 2027: igual que INICIO en app.jsx. */
+(function () {
+  try {
+    var t = localStorage.getItem('gd_token'), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (!t || (local && window.API_URL === undefined)) return;
+    var d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1;
+    if (y < 2027) { y = 2027; m = 1; }
+    var P = window.__pre = {};
+    ['/auth/me', '/usuarios', '/planes?anio=' + y + '&mes=' + m].forEach(function (r) {
+      P[r] = fetch((window.API_URL || '') + r, { headers: { Authorization: 'Bearer ' + t } });
+      P[r].catch(function () {});
+    });
+  } catch (e) { /* sin adelanto: la app lo pedirá */ }
+})();
+</script>
+<link rel="preload" href="vendor/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- dist:css --><link rel="stylesheet" href="dist/estilos-08d6481212.css"><!-- /dist:css -->
+<script defer src="vendor/react-18.3.1.js"></script>
+<!-- dist:js --><script defer src="dist/app-038d2c4c75.js"></script><!-- /dist:js -->
 <style>
   html, body { margin: 0; height: 100%; }
   body {
@@ -42,21 +58,5 @@
 <body data-stage="light">
   <div id="stage"><div id="scaler"><div class="boot">Cargando…</div></div></div>
 
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
-
-  <script src="mock.js"></script>
-  <script src="api.js"></script>
-  <script type="text/babel" src="ios-frame.jsx"></script>
-  <script type="text/babel" src="ui.jsx"></script>
-  <script type="text/babel" src="tweaks-panel.jsx"></script>
-  <script type="text/babel" src="screens-auth.jsx"></script>
-  <script type="text/babel" src="screens-calendar.jsx"></script>
-  <script type="text/babel" src="screens-stats.jsx"></script>
-  <script type="text/babel" src="screens-changes.jsx"></script>
-  <script type="text/babel" src="screens-notis-profile.jsx"></script>
-  <script type="text/babel" src="screens-admin.jsx"></script>
-  <script type="text/babel" src="app.jsx"></script>
 </body>
 </html>

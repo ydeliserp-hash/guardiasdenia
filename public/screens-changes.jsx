@@ -102,11 +102,13 @@ function NewRequest({ onDone }) {
   const { current, crearReq, showToast, schedule, reqSeed, calY, calM } = useApp();
   const seeded = !!reqSeed; // viene de "Solicitar cambio" / "Vender guardia" → tipo fijado, sin paso 1
   const minStep = seeded ? 2 : 1;
-  const [step, setStep] = useState(minStep);
+  // Arrastrando mi guardia sobre la de un compañero ya se sabe todo: directo al resumen.
+  const directo = !!(reqSeed && reqSeed.target && reqSeed.toDay);
+  const [step, setStep] = useState(directo ? 4 : minStep);
   const [tipo, setTipo] = useState(reqSeed?.mode === 'pedir' ? 'cesion' : 'intercambio');
   const [myDay, setMyDay] = useState(reqSeed?.fromDay || null);
-  const [target, setTarget] = useState(null); // resident id
-  const [theirDay, setTheirDay] = useState(null);
+  const [target, setTarget] = useState(directo ? reqSeed.target : null); // resident id
+  const [theirDay, setTheirDay] = useState(directo ? reqSeed.toDay : null);
   const [note, setNote] = useState('');
   const [warn, setWarn] = useState(null);
   const [sending, setSending] = useState(false);

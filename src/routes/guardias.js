@@ -38,6 +38,90 @@ router.get(
   }),
 );
 
+/** REGLA DURA: lanza 422 si el usuario tiene guardia (interna o externa) el día antes o el día después. */
+async function exigirSinConsecutivos(client, uid, nombre, fecha) {
+  const { rows: vecinos } = await client.query(
+    `SELECT fecha FROM shifts WHERE user_id = $1 AND fecha = ANY($2::date[])
+     UNION ALL
+     SELECT fecha FROM guardias_externas WHERE user_id = $1 AND fecha = ANY($2::date[])`,
+    [uid, [addDays(fecha, -1), addDays(fecha, 1)]],
+  );
+  if (vecinos.length) {
+    const dias = vecinos.map((v) => shortLabel(toISODate(v.fecha))).join(' y ');
+    throw errores.reglaNegocio(
+      `No permitido: ${nombre} quedaría con guardias en días consecutivos `
+      + `(${shortLabel(fecha)} junto a ${dias}). La prohibición de días seguidos es absoluta.`,
+    );
+  }
+}
+
+// POST /guardias/intercambiar  (r4/tutor)  { dia_a, dia_b }
+// Arrastrar un día sobre otro en la edición: cada día se queda con los
+// residentes del otro (si uno está vacío, es un traslado). Va en una sola
+// transacción y las reglas se miran sobre el resultado FINAL: hacerlo con dos
+// PUT fallaría al cambiar días contiguos, por el estado intermedio.
+router.post(
+  '/intercambiar',
+  requireAuth,
+  requireRole('r4', 'tutor'),
+  validate(z.object({ dia_a: z.string(), dia_b: z.string() })),
+  asyncHandler(async (req, res) => {
+    const { dia_a: a, dia_b: b } = req.body;
+    if (!isValidISODate(a) || !isValidISODate(b)) {
+      throw errores.validacion('Las fechas deben tener formato YYYY-MM-DD y ser válidas.');
+    }
+    if (a === b) throw errores.validacion('Elige dos días distintos.');
+
+    const dias = await withTransaction(async (client) => {
+      const { rows } = await client.query(
+        'SELECT fecha, user_id FROM shifts WHERE fecha = ANY($1::date[]) ORDER BY fecha, slot FOR UPDATE',
+        [[a, b]],
+      );
+      if (!rows.length) throw errores.validacion('Ninguno de los dos días tiene guardia.');
+      const en = (f) => rows.filter((r) => toISODate(r.fecha) === f).map((r) => r.user_id);
+      const cambios = [
+        { fecha: a, antes: en(a), despues: en(b) },
+        { fecha: b, antes: en(b), despues: en(a) },
+      ];
+
+      const { rows: us } = await client.query(
+        'SELECT id, nombre, activo, hace_guardias FROM users WHERE id = ANY($1)',
+        [[...new Set(rows.map((r) => r.user_id))]],
+      );
+      const porId = Object.fromEntries(us.map((u) => [u.id, u]));
+
+      await client.query('DELETE FROM shifts WHERE fecha = ANY($1::date[])', [[a, b]]);
+      for (const c of cambios) {
+        c.plan = await getOrCreatePlan(client, yearOf(c.fecha), monthOf(c.fecha));
+        for (const [i, uid] of c.despues.entries()) {
+          await client.query(
+            'INSERT INTO shifts (fecha, user_id, plan_id, slot) VALUES ($1, $2, $3, $4)',
+            [c.fecha, uid, c.plan.id, i + 1],
+          );
+        }
+      }
+      for (const c of cambios) {
+        for (const uid of c.despues.filter((id) => !c.antes.includes(id))) {
+          const u = porId[uid];
+          if (!u.activo) throw errores.validacion(`${u.nombre} está dado de baja y no puede recibir guardias nuevas.`);
+          if (!u.hace_guardias) throw errores.validacion(`${u.nombre} no hace guardias.`);
+          await exigirSinConsecutivos(client, uid, u.nombre, c.fecha);
+        }
+        await registrarAuditoria(client, {
+          entidad: 'guardia',
+          entidadId: c.fecha,
+          accion: 'asignacion_guardia',
+          actorId: req.user.id,
+          detalle: { fecha: c.fecha, antes: c.antes, despues: c.despues, plan_id: c.plan.id, intercambio_dias: [a, b] },
+        });
+      }
+      return Object.fromEntries(cambios.map((c) => [c.fecha, c.despues]));
+    });
+
+    res.json({ ok: true, dias });
+  }),
+);
+
 // PUT /guardias/:fecha  (r4/tutor)  → asigna hasta 2 residentes a un día.
 // La prohibición de DÍAS CONSECUTIVOS es absoluta y se aplica también aquí:
 // ni R4 ni tutor pueden dejar a un residente con guardias en días seguidos
@@ -91,22 +175,8 @@ router.put(
       // REGLA DURA: ningún residente puede quedar con guardia en días
       // consecutivos, tampoco al editar la planilla (cruza meses).
       // Solo se comprueba a los añadidos nuevos (los retenidos ya estaban).
-      const diaAnterior = addDays(fecha, -1);
-      const diaSiguiente = addDays(fecha, 1);
       for (const uid of userIds.filter((id) => !antes.includes(id))) {
-        const { rows: vecinos } = await client.query(
-          `SELECT fecha FROM shifts WHERE user_id = $1 AND fecha = ANY($2::date[])
-           UNION ALL
-           SELECT fecha FROM guardias_externas WHERE user_id = $1 AND fecha = ANY($2::date[])`,
-          [uid, [diaAnterior, diaSiguiente]],
-        );
-        if (vecinos.length) {
-          const dias = vecinos.map((v) => shortLabel(toISODate(v.fecha))).join(' y ');
-          throw errores.reglaNegocio(
-            `No permitido: ${nombres[uid]} quedaría con guardias en días consecutivos `
-            + `(${shortLabel(fecha)} junto a ${dias}). La prohibición de días seguidos es absoluta.`,
-          );
-        }
+        await exigirSinConsecutivos(client, uid, nombres[uid], fecha);
       }
 
       const anio = yearOf(fecha);

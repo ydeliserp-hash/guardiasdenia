@@ -11,7 +11,8 @@
     "seed": "node src/db/seed.js",
     "reset": "node src/db/migrate.js --reset && node src/db/seed.js",
     "gen:sql": "node src/db/gen-supabase-sql.js",
-    "test": "node tests/reglas.test.js"
+    "test": "node tests/reglas.test.js && node scripts/construir.cjs --comprobar",
+    "construir": "node scripts/construir.cjs"
   },
   "engines": {
     "node": ">=18"
@@ -26,5 +27,8 @@
     "pg-connection-string": "^2.13.0",
     "web-push": "^3.6.7",
     "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
   }
 }

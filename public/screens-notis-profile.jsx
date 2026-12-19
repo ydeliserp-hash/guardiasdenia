@@ -211,7 +211,7 @@ window.SyncCalendario = SyncCalendario;
 /* ---------- Ajustes (antes «Perfil») ---------- */
 function ProfileScreen() {
   const { current, theme, toggleTheme, calTreatment, setCalTreatment, logout } = useApp();
-  const s = (GD.STATS[GD.YEAR] || {})[current.id];
+  const s = (GD.STATS[GD.INI.y] || {})[current.id];
 
   const treatments = [
     { id: 'diagonal', label: 'Diagonal', a: 'lucia', b: 'hugo' },
@@ -263,9 +263,9 @@ function ProfileScreen() {
 
       {s && current.guardias && (
         <div className="card" style={{ padding: 16, marginTop: 12 }}>
-          <div className="section-label" style={{ margin: '0 0 12px' }}>Tus guardias en {GD.YEAR}</div>
+          <div className="section-label" style={{ margin: '0 0 12px' }}>Tus guardias en {GD.INI.y}</div>
           <div className="prof-stats">
-            <div><b>{s.mes}</b><span>este mes</span></div>
+            <div><b>{s.mes}</b><span>{GD.INI.y === GD.YEAR ? 'este mes' : 'en ' + GD.MONTHS[GD.INI.m]}</span></div>
             <div><b>{s.anio}</b><span>en el año</span></div>
             <div><b>{s.vi}</b><span>viernes</span></div>
             <div><b>{s.sa}</b><span>sábados</span></div>

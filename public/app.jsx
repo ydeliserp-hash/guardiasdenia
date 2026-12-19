@@ -3,6 +3,11 @@
    ============================================================ */
 const { useState, useEffect, useMemo, useRef, useCallback, createContext, useContext } = React;
 
+/* La app empieza a usarse en enero de 2027: hasta entonces se abre en ese mes, y
+   las estadísticas nunca enseñan años anteriores. (index.html pide por adelantado
+   ese mismo mes: si se cambia aquí, cambiarlo también allí.) */
+const INICIO = { y: 2027, m: 0 };
+
 const AppCtx = createContext(null);
 const useApp = () => useContext(AppCtx);
 window.AppCtx = AppCtx;
@@ -63,6 +68,7 @@ function AppProvider({ children }) {
     || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   const [authed, setAuthed] = useState(false);
   const [booting, setBooting] = useState(true);
+  const [sinRed, setSinRed] = useState(false); // no se pudo arrancar por la conexión
   const [current, setCurrent] = useState(null);
   const [screen, setScreen] = useState('calendar');
   const [prevScreen, setPrevScreen] = useState('calendar');
@@ -81,8 +87,10 @@ function AppProvider({ children }) {
   const [users, setUsers] = useState([]);
   const [schedule, setSchedule] = useState({});
   const [published, setPublished] = useState(false);
-  const [calY, setCalY] = useState(hoy.getFullYear());
-  const [calM, setCalM] = useState(hoy.getMonth()); // 0-indexado
+  const mesInicial = useMemo(() => (hoy.getFullYear() < INICIO.y ? INICIO : { y: hoy.getFullYear(), m: hoy.getMonth() }), [hoy]);
+  const [calY, setCalY] = useState(mesInicial.y);
+  const [calM, setCalM] = useState(mesInicial.m); // 0-indexado
+  const [, setStatsV] = useState(0); // GD.STATS no es estado: esto repinta cuando llega
 
   // fondo del documento acorde al tema (evita franjas blancas en los bordes/rebote)
   useEffect(() => {
@@ -128,13 +136,12 @@ function AppProvider({ children }) {
   }, []);
 
   const syncStats = useCallback(async () => {
-    const y = hoy.getFullYear();
-    const [a, b] = await Promise.all([
-      API.estadisticas(y, hoy.getMonth() + 1),
-      API.estadisticas(y - 1),
-    ]);
-    GD.STATS = { [y]: a.stats, [y - 1]: b.stats };
-  }, [hoy]);
+    const { y, m } = mesInicial;
+    const anios = [y, y - 1].filter((a) => a >= INICIO.y);
+    const datos = await Promise.all(anios.map((a) => API.estadisticas(a, a === y ? m + 1 : undefined)));
+    GD.STATS = Object.fromEntries(anios.map((a, i) => [a, datos[i].stats]));
+    setStatsV((v) => v + 1);
+  }, [mesInicial]);
 
   // Memoria de meses ya visitados: volver a un mes es instantáneo
   // (se enseña lo recordado y se refresca por detrás).
@@ -160,7 +167,7 @@ function AppProvider({ children }) {
     }
   }, []);
 
-  const calYRef = useRef({ y: hoy.getFullYear(), m: hoy.getMonth() });
+  const calYRef = useRef(mesInicial);
   useEffect(() => { calYRef.current = { y: calY, m: calM }; }, [calY, calM]);
 
   const refrescar = useCallback(async () => {
@@ -171,16 +178,17 @@ function AppProvider({ children }) {
   }, [syncUsers, syncSolicitudes, syncNotis, syncStats, loadMonth]);
 
   /* ---- sesión ---- */
-  const loginOk = useCallback(async (user) => {
+  // Para enseñar el calendario bastan el usuario, la lista de residentes y el mes.
+  // Se piden a la vez, y lo demás (avisos, cambios, estadísticas) llega por detrás.
+  const entrar = useCallback(async (pedirUsuario) => {
     GD.YEAR = hoy.getFullYear(); GD.MONTH = hoy.getMonth(); GD.TODAY = hoy.getDate();
-    await syncUsers(); // primero: el resto de pantallas dependen de GD.byId
-    await Promise.all([
-      syncSolicitudes(), syncNotis(), syncStats(),
-      loadMonth(GD.YEAR, GD.MONTH),
-    ]);
+    GD.INI = mesInicial;
+    const [user] = await Promise.all([pedirUsuario, syncUsers(), loadMonth(mesInicial.y, mesInicial.m)]);
     setCurrent(user);
     setAuthed(true);
-  }, [hoy, syncUsers, syncSolicitudes, syncNotis, syncStats, loadMonth]);
+    for (const f of [syncNotis, syncSolicitudes, syncStats]) f().catch(() => {});
+  }, [hoy, mesInicial, syncUsers, syncSolicitudes, syncNotis, syncStats, loadMonth]);
+  const loginOk = useCallback((user) => entrar(user), [entrar]);
 
   const logout = useCallback(() => {
     API.setToken(null);
@@ -192,12 +200,16 @@ function AppProvider({ children }) {
   // restaurar sesión guardada al abrir la app
   useEffect(() => {
     (async () => {
-      if (API.token) {
+      // Solo se cierra la sesión si el servidor dice que ha caducado (401); un fallo
+      // de conexión se reintenta y no obliga a volver a escribir la contraseña.
+      for (let intento = 1; API.token && intento <= 2; intento += 1) {
         try {
-          const { user } = await API.me();
-          await loginOk(user);
+          await entrar(API.me().then((r) => r.user));
+          break;
         } catch (e) {
-          API.setToken(null);
+          if (e.status === 401) API.setToken(null);
+          else if (intento === 2) { setSinRed(true); return; }
+          else await new Promise((r) => setTimeout(r, 1200));
         }
       }
       setBooting(false);
@@ -264,7 +276,7 @@ function AppProvider({ children }) {
 
   const value = {
     theme, setTheme, toggleTheme,
-    authed, booting, loginOk, logout,
+    authed, booting, sinRed, loginOk, logout,
     users, current, isStaff, isTutor,
     screen, go, back, prevScreen, setScreen,
     calTreatment, setCalTreatment,
@@ -433,6 +445,15 @@ function AppMain() {
 
 /* ---------- Phone frame + scaler ---------- */
 function Cargando() {
+  const { sinRed } = useApp();
+  if (sinRed) {
+    return (
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: 14, textAlign: 'center', padding: 24 }}>
+        No se ha podido conectar. Revisa tu internet.
+        <button className="btn btn-primary" style={{ width: 'auto' }} onClick={() => window.location.reload()}>Reintentar</button>
+      </div>
+    );
+  }
   return (
     <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
       Cargando…

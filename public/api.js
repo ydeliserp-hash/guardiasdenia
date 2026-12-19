@@ -15,8 +15,11 @@
 
   async function call(path, { method = 'GET', body } = {}) {
     let res;
+    // index.html adelanta las primeras peticiones mientras se descarga la app
+    const adelantada = method === 'GET' && window.__pre && window.__pre[path];
+    if (adelantada) delete window.__pre[path];
     try {
-      res = await fetch(API_URL + path, {
+      res = adelantada ? await adelantada : await fetch(API_URL + path, {
         method,
         headers: {
           ...(body ? { 'Content-Type': 'application/json' } : {}),
@@ -74,6 +77,7 @@
     leerNoti: (id) => call('/notificaciones/' + id + '/leer', { method: 'POST', body: {} }),
     leerTodasNotis: () => call('/notificaciones/marcar-leidas', { method: 'POST', body: {} }),
     asignarGuardia: (fechaIso, userIds) => call('/guardias/' + fechaIso, { method: 'PUT', body: { user_ids: userIds } }),
+    intercambiarDias: (a, b) => call('/guardias/intercambiar', { method: 'POST', body: { dia_a: a, dia_b: b } }),
     publicarPlan: (anio, mes1) => call('/planes/' + anio + '/' + mes1 + '/publicar', { method: 'POST', body: {} }),
     borradorPlan: (anio, mes1) => call('/planes/' + anio + '/' + mes1 + '/borrador', { method: 'POST', body: {} }),
     vaciarMes: (anio, mes1) => call('/planes/' + anio + '/' + mes1 + '/vaciar', { method: 'POST', body: {} }),

@@ -11,6 +11,17 @@ respuestas y errores van **en español**.
 
 ---
 
+
+## Frontend: construir antes de subir
+
+Los `.jsx` y `.css` de `public/` son el código que se edita, pero el navegador carga
+`public/dist/`, ya unido y minificado. Después de tocar cualquiera de ellos:
+
+```
+npm run construir   # regenera public/dist/ e index.html
+npm test            # falla si public/dist/ no está al día
+```
+
 ## Puesta en marcha
 
 Requisitos: Node ≥ 18 y un PostgreSQL accesible (≥ 13, por `gen_random_uuid()`).

@@ -16,7 +16,7 @@ function CountBadge({ n, applies }) {
 }
 
 function StatsScreen() {
-  const [year, setYear] = useState(GD.YEAR);
+  const [year, setYear] = useState(GD.INI.y);
   const data = GD.STATS[year] || {};
   const rows = GD.USERS.filter(u => u.guardias && u.activo !== false).map(u => ({ u, s: data[u.id] })).filter(r => r.s);
 
@@ -26,7 +26,7 @@ function StatsScreen() {
       <p className="page-sub">Reparto de guardias y control de fines de semana (límite 8 por día).</p>
 
       <div className="seg" style={{ marginBottom: 16 }}>
-        {[GD.YEAR, GD.YEAR - 1].map(yv => (
+        {[...new Set([GD.INI.y, ...Object.keys(GD.STATS).map(Number)])].sort((a, b) => b - a).map(yv => (
           <button key={yv} className={year === yv ? 'on' : ''} onClick={() => setYear(yv)}>{yv}</button>
         ))}
       </div>
