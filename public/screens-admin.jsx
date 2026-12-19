@@ -8,6 +8,11 @@ const ROLES = [
   { id: 'residente', label: 'Residente' },
   { id: 'externo', label: 'Externo' },
 ];
+/* El año es informativo: lo que da acceso a Administración es el rol */
+function AvisoRolR4({ f }) {
+  if (f.role !== 'residente' || f.anio !== 'R4') return null;
+  return <div className="mini-note" style={{ marginTop: 8, color: 'var(--amber-text)', fontWeight: 600 }}>Con el rol Residente no podrá entrar en Administración. Si debe hacerlo, elige R4 en «Rol».</div>;
+}
 const ROLE_LABEL = { tutor: 'Tutor', r4: 'R4 · Admin', residente: 'Residente', externo: 'Externo' };
 
 function AdminScreen() {
@@ -193,6 +198,7 @@ function AdminScreen() {
             <div className="seg">
               {['R1', 'R2', 'R3', 'R4'].map(a => <button key={a} className={f.anio === a ? 'on' : ''} onClick={() => elegir({ anio: a })}>{a}</button>)}
             </div>
+            <AvisoRolR4 f={f} />
           </div>
         )}
         {f.role === 'externo' && (
@@ -277,6 +283,7 @@ function AdminScreen() {
               <div className="seg">
                 {['R1', 'R2', 'R3', 'R4'].map(a => <button key={a} className={fe.anio === a ? 'on' : ''} onClick={() => elegirE({ anio: a })}>{a}</button>)}
               </div>
+              <AvisoRolR4 f={fe} />
             </div>
           )}
           {fe.role === 'externo' && (

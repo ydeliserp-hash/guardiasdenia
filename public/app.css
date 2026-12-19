@@ -512,6 +512,11 @@
   font-weight: 500;
 }
 .appbar-spacer { flex: 1; }
+/* tres iconos juntos: algo más estrechos para que quepan en móviles pequeños */
+.appbar-btns { display: flex; flex-shrink: 0; margin-right: -8px; }
+.appbar-btns .iconbtn { width: 40px; }
+.appbar-title { white-space: nowrap; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 349px) { .appbar-title { display: none; } }
 
 /* icon button */
 .iconbtn {

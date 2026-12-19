@@ -280,6 +280,24 @@ function AppProvider({ children }) {
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
 
+/* ---------- Cerrar sesión: acceso rápido (cabecera y barra lateral) ---------- */
+function LogoutButton({ className, size, label }) {
+  const { logout } = useApp();
+  const [open, setOpen] = useState(false); // pide confirmación: está junto a otros iconos
+  return (<>
+    <button className={className} onClick={() => setOpen(true)} aria-label="Cerrar sesión" title="Cerrar sesión">
+      <Icon name="logout" size={size} />
+      {label && <span>{label}</span>}
+    </button>
+    <Dialog open={open} onClose={() => setOpen(false)}>
+      <h3 className="dlg-title">¿Cerrar sesión?</h3>
+      <p className="dlg-text">Para volver a entrar necesitarás tu DNI y tu contraseña.</p>
+      <button className="btn btn-primary" onClick={logout}>Sí, cerrar sesión</button>
+      <button className="btn btn-ghost" style={{ marginTop: 6 }} onClick={() => setOpen(false)}>Cancelar</button>
+    </Dialog>
+  </>);
+}
+
 /* ---------- Header (appbar) ---------- */
 function AppBar() {
   const { current, theme, toggleTheme, unread, go } = useApp();
@@ -290,13 +308,16 @@ function AppBar() {
         <h1 className="appbar-title">Guardias</h1>
       </div>
       <div className="appbar-spacer" />
-      <button className="iconbtn" onClick={toggleTheme} aria-label="Tema">
-        <Icon name={theme === 'light' ? 'moon' : 'sun'} size={21} />
-      </button>
-      <button className="iconbtn" onClick={() => go('notis')} aria-label="Notificaciones">
-        <Icon name="bell" size={22} />
-        {unread > 0 && <span className="badge">{unread}</span>}
-      </button>
+      <div className="appbar-btns">
+        <button className="iconbtn" onClick={toggleTheme} aria-label="Tema">
+          <Icon name={theme === 'light' ? 'moon' : 'sun'} size={21} />
+        </button>
+        <button className="iconbtn" onClick={() => go('notis')} aria-label="Notificaciones">
+          <Icon name="bell" size={22} />
+          {unread > 0 && <span className="badge">{unread}</span>}
+        </button>
+        <LogoutButton className="iconbtn" size={21} />
+      </div>
     </header>
   );
 }
@@ -498,6 +519,7 @@ function DeskRail() {
             <div className="dk-user-r">{current.role === 'tutor' ? 'Tutor' : current.role === 'r4' ? 'R4 · Admin' : current.role === 'externo' ? 'Externo' : current.anio}</div>
           </div>
         </button>
+        <LogoutButton className="dk-navitem" size={20} label="Cerrar sesión" />
       </div>
     </aside>
   );
