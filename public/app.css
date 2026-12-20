@@ -343,6 +343,7 @@
 .set-row.danger, .set-row.danger svg { color: var(--red-text); }
 .set-row em { font-style: normal; }
 .set-row.plain { border-radius: 13px; }
+.set-row small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--text-muted); }
 .demo-tag {
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
   background: var(--surface-3); color: var(--text-muted); padding: 2px 6px; border-radius: 6px; margin-left: 6px;
@@ -650,6 +651,8 @@ button, input, textarea, select { font-family: var(--font); }
   transition: transform .08s, background .15s, opacity .15s;
   width: 100%;
 }
+a.btn { text-decoration: none; }
+a.btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .btn:active { transform: scale(0.985); }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
 .btn-primary:hover { background: var(--accent-700); }
@@ -790,6 +793,27 @@ button, input, textarea, select { font-family: var(--font); }
 .bio-o { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--text-faint); font-size: 12.5px; font-weight: 600; }
 .bio-o::before, .bio-o::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .dlg-icon.bio { background: var(--accent-soft-2); color: var(--accent); }
+
+/* guardias en el calendario del móvil: ejemplo en rojo y pasos */
+.sinc-ejemplo {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+  border-left: 4px solid #E53935; background: rgba(229,57,53,0.14);
+  font-size: 14px; font-weight: 600;
+}
+.sinc-ejemplo small { font-size: 12px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.sinc-nota { margin-top: 12px; font-size: 12.5px; line-height: 1.45; color: var(--text-muted); }
+.sinc-pasos { list-style: none; counter-reset: paso; margin: 16px 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+.sinc-pasos li { counter-increment: paso; display: flex; gap: 10px; font-size: 14px; line-height: 1.45; }
+.sinc-pasos li::before {
+  content: counter(paso); flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent-soft-2); color: var(--accent); font-size: 12px; font-weight: 700;
+}
+.sinc-mas { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.sinc-mas summary { padding: 8px 0; font-weight: 600; color: var(--accent); cursor: pointer; }
+.sinc-mas p { margin: 0 0 10px; }
+.sinc-mas a { color: var(--accent); }
 
 /* list row */
 .row {

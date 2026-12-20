@@ -491,6 +491,8 @@ function CalendarScreen() {
         </div>
       )}
 
+      {!editando && <div className="card" style={{ padding: 4, marginTop: 14 }}><SincronizarCalendario /></div>}
+
       {/* ---- Day detail sheet ---- */}
       <Sheet open={open !== null} onClose={() => setOpen(null)}
         title={open ? fechaLabel(open) : ''}

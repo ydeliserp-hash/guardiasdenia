@@ -3,6 +3,7 @@
 const assert = require('assert');
 const dates = require('../src/utils/dates');
 const cr = require('../src/services/changeRequests');
+const { calendario } = require('../src/services/ics');
 
 let pasados = 0;
 const ok = (msg) => { pasados += 1; console.log('  ✓', msg); };
@@ -93,6 +94,18 @@ const ok = (msg) => { pasados += 1; console.log('  ✓', msg); };
   });
   assert.deepStrictEqual(peor, { tipo: 'sábados', actual: 8, nuevo: 9, user_id: 'aitana' });
   ok('intercambio evalúa ambos lados y guarda el peor exceso (Aitana 9)');
+
+  // ---- Calendario del móvil (.ics) ----
+  const ics = calendario({
+    nombre: 'Guardias',
+    descripcion: 'prueba',
+    eventos: [{ uid: '2027-01-31-ana', fecha: '2027-01-31', titulo: 'La Fe; planta 3, \\ ala\nnorte ' + 'ñ🔴'.repeat(30), detalle: 'd', roja: true, ocupado: true }],
+  });
+  assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75), 'líneas de 75 octetos como mucho');
+  assert.ok(ics.replace(/\r\n /g, '').includes('SUMMARY:🔴 La Fe\\; planta 3\\, \\\\ ala\\nnorte ' + 'ñ🔴'.repeat(30)), 'texto escapado y sin letras partidas');
+  assert.ok(ics.includes('DTSTART;VALUE=DATE:20270131\r\nDTEND;VALUE=DATE:20270201'), 'día completo, también a fin de mes');
+  assert.ok(calendario({ nombre: 'n', descripcion: 'd', eventos: [] }).includes('BEGIN:VTIMEZONE'), 'sin guardias sigue siendo válido');
+  ok('calendario del móvil: 🔴 en el título, textos escapados y líneas cortas');
 
   console.log(`\n✅ ${pasados} comprobaciones de reglas de negocio superadas.`);
 })().catch((e) => { console.error('\n❌ Falló una comprobación:', e.message); process.exit(1); });

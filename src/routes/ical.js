@@ -1,13 +1,15 @@
 'use strict';
 
 /**
- * Calendario personal (iCal) por suscripción.
+ * Las guardias en el calendario del móvil (iCal), por suscripción: se añaden una
+ * vez y el calendario vuelve a leerlas cada cierto tiempo.
  *
- * Las apps de calendario (Apple/Google) no pueden mandar el token JWT, así
- * que cada usuario tiene una URL propia firmada con HMAC derivado del
- * JWT_SECRET (no se almacena nada). Solo expone SUS guardias de planes
- * publicados. Se actualiza solo: el calendario del móvil refresca el feed
- * periódicamente.
+ * Las apps de calendario (Apple/Google) no pueden mandar el token JWT, así que
+ * cada usuario tiene sus propias direcciones, firmadas con un HMAC derivado del
+ * JWT_SECRET (no se almacena nada). Son dos calendarios:
+ *   mias   → sus guardias, también las externas (solo para quien hace guardias)
+ *   todas  → las de todos los residentes
+ * Solo salen los meses publicados, y los enlaces dejan de valer si se da de baja.
  */
 
 const express = require('express');
@@ -19,96 +21,135 @@ const { requireAuth } = require('../middleware/auth');
 const asyncHandler = require('../middleware/asyncHandler');
 const { errores } = require('../utils/errors');
 const { toISODate, addDays } = require('../utils/dates');
+const { calendario } = require('../services/ics');
 
 const router = express.Router();
 
-/** Firma estable por usuario (no caduca; rota si cambia JWT_SECRET). */
-function firmaDe(userId) {
+/**
+ * Firma estable por usuario y calendario (no caduca; rota si cambia JWT_SECRET).
+ * La de «mias» es la de siempre: los calendarios ya suscritos siguen valiendo.
+ */
+function firmaDe(userId, cual) {
   return crypto.createHmac('sha256', env.jwtSecret)
-    .update('ical:' + userId)
+    .update((cual === 'todas' ? 'ical:todas:' : 'ical:') + userId)
     .digest('hex')
     .slice(0, 32);
 }
 
-// GET /ical/enlace — (auth) devuelve la URL de suscripción del usuario actual.
+// GET /ical/enlace — (auth) direcciones de suscripción del usuario actual.
 router.get(
   '/enlace',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const host = req.get('host');
-    const base = `https://${host}/ical/${encodeURIComponent(req.user.id)}/${firmaDe(req.user.id)}.ics`;
-    res.json({
-      url: base,
-      webcal: base.replace(/^https:\/\//, 'webcal://'),
-    });
+    const { id, hace_guardias: haceGuardias } = req.user;
+    const enlace = (cual) => {
+      const ruta = `${cual === 'todas' ? 'todas/' : ''}${encodeURIComponent(id)}/${firmaDe(id, cual)}.ics`;
+      const url = `https://${req.get('host')}/ical/${ruta}`;
+      return { url, webcal: url.replace(/^https/, 'webcal') };
+    };
+    const mias = haceGuardias ? enlace('mias') : null;
+    const todas = enlace('todas');
+    // url y webcal sueltos: para quien tenga abierta la versión anterior de la app.
+    res.json({ ...(mias || todas), mias, todas });
   }),
 );
 
-// GET /ical/:uid/:firma.ics — feed público firmado (sin JWT).
-router.get(
-  '/:uid/:firma.ics',
-  asyncHandler(async (req, res) => {
-    const { uid, firma } = req.params;
-    const esperada = firmaDe(uid);
-    if (firma.length !== esperada.length
-      || !crypto.timingSafeEqual(Buffer.from(firma), Buffer.from(esperada))) {
-      throw errores.noAutorizado('Enlace de calendario inválido.');
-    }
+/** Guardias publicadas desde `desde`: todas, o solo los días en que la tiene `uid`. */
+async function guardiasDesde(desde, uid, cual) {
+  const { rows } = await query(
+    `SELECT s.fecha, s.user_id, u.nombre
+       FROM shifts s
+       JOIN month_plans p ON p.id = s.plan_id AND p.estado = 'publicado'
+       JOIN users u ON u.id = s.user_id
+      WHERE s.fecha >= $1
+        AND ($2::boolean OR s.fecha IN (SELECT fecha FROM shifts WHERE user_id = $3))
+      ORDER BY s.fecha, s.slot`,
+    [desde, cual === 'todas', uid],
+  );
+  return rows.map((r) => ({ ...r, fecha: toISODate(r.fecha) }));
+}
 
-    const { rows: userRows } = await query(
-      'SELECT id, nombre FROM users WHERE id = $1 AND activo', [uid],
-    );
-    if (!userRows[0]) throw errores.noEncontrado('Usuario no encontrado.');
+const HOSPITAL = 'Hospital Universitario de Dénia\nhttps://guardiasdenia.vercel.app';
 
-    // Sus guardias: desde hace 2 meses, solo planes publicados.
-    const desde = addDays(toISODate(new Date()), -62);
-    const { rows: guardias } = await query(
-      `SELECT s.id, s.fecha, FALSE AS externa, NULL AS lugar,
-              (SELECT u2.nombre FROM shifts s2 JOIN users u2 ON u2.id = s2.user_id
-                WHERE s2.fecha = s.fecha AND s2.user_id <> s.user_id LIMIT 1) AS companero
-         FROM shifts s
-         JOIN month_plans p ON p.id = s.plan_id AND p.estado = 'publicado'
-        WHERE s.user_id = $1 AND s.fecha >= $2
-       UNION ALL
-       SELECT ge.id, ge.fecha, TRUE AS externa, ge.lugar, NULL AS companero
-         FROM guardias_externas ge
-        WHERE ge.user_id = $1 AND ge.fecha >= $2
-        ORDER BY fecha`,
-      [uid, desde],
-    );
+async function eventosMias(uid, desde) {
+  const internas = await guardiasDesde(desde, uid, 'mias');
+  const { rows: externas } = await query(
+    'SELECT fecha, lugar FROM guardias_externas WHERE user_id = $1 AND fecha >= $2 ORDER BY fecha',
+    [uid, desde],
+  );
+  return [
+    ...internas.filter((g) => g.user_id === uid).map(({ fecha }) => {
+      const companero = internas.find((g) => g.fecha === fecha && g.user_id !== uid);
+      return {
+        uid: `${fecha}-${uid}`,
+        fecha,
+        titulo: companero ? `Guardia con ${companero.nombre}` : 'Guardia',
+        detalle: HOSPITAL,
+        roja: true,
+        ocupado: true,
+      };
+    }),
+    ...externas.map(({ fecha, lugar }) => ({
+      uid: `externa-${toISODate(fecha)}-${uid}`,
+      fecha: toISODate(fecha),
+      titulo: `Guardia externa${lugar ? ` · ${lugar}` : ''}`,
+      detalle: 'Rotación fuera del Hospital Universitario de Dénia',
+      lugar,
+      roja: true,
+      ocupado: true,
+    })),
+  ];
+}
 
-    const fmt = (iso) => iso.replace(/-/g, '');
-    const ahora = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-    const L = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Guardias H.U. Denia//ES',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH',
-      'X-WR-CALNAME:Guardias · H.U. Dénia',
-      'X-WR-TIMEZONE:Europe/Madrid',
-      'X-PUBLISHED-TTL:PT6H',
-      'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
-    ];
-    for (const g of guardias) {
-      const fecha = toISODate(g.fecha);
-      L.push(
-        'BEGIN:VEVENT',
-        `UID:${g.id}@guardiasdenia`,
-        `DTSTAMP:${ahora}`,
-        `DTSTART;VALUE=DATE:${fmt(fecha)}`,
-        `DTEND;VALUE=DATE:${fmt(addDays(fecha, 1))}`,
-        `SUMMARY:${g.externa ? 'Guardia externa' + (g.lugar ? ' · ' + g.lugar : '') : 'Guardia' + (g.companero ? ' (con ' + g.companero + ')' : '')}`,
-        'DESCRIPTION:Guardia de residentes · Hospital Universitario de Dénia',
-        'END:VEVENT',
-      );
-    }
-    L.push('END:VCALENDAR');
+/** Una por residente: en la vista de mes de un móvil, dos nombres juntos no se leen. */
+async function eventosTodas(user, desde) {
+  const guardias = await guardiasDesde(desde, user.id, 'todas');
+  return guardias.map((g) => {
+    const suya = g.user_id === user.id;
+    const juntos = guardias.filter((x) => x.fecha === g.fecha).map((x) => x.nombre);
+    return {
+      uid: `todas-${g.fecha}-${g.user_id}`,
+      fecha: g.fecha,
+      titulo: g.nombre,
+      detalle: `De guardia: ${juntos.join(' + ')}\n${HOSPITAL}`,
+      // a quien hace guardias se le señalan las suyas; a un tutor, todas
+      roja: suya || !user.hace_guardias,
+      ocupado: suya,
+    };
+  });
+}
 
-    res.set('Content-Type', 'text/calendar; charset=utf-8');
-    res.set('Cache-Control', 'public, max-age=3600');
-    res.send(L.join('\r\n') + '\r\n');
-  }),
-);
+/** Feed público firmado (sin JWT). Con ?descargar=1, como archivo suelto. */
+const servir = (cual) => asyncHandler(async (req, res) => {
+  const { uid, firma } = req.params;
+  const dada = Buffer.from(firma);
+  const esperada = Buffer.from(firmaDe(uid, cual));
+  if (dada.length !== esperada.length || !crypto.timingSafeEqual(dada, esperada)) {
+    throw errores.noAutorizado('Enlace de calendario inválido.');
+  }
+
+  const { rows } = await query('SELECT id, hace_guardias FROM users WHERE id = $1 AND activo', [uid]);
+  const user = rows[0];
+  if (!user) throw errores.noEncontrado('Usuario no encontrado.');
+
+  // Todo el año en curso y, como mínimo, los tres últimos meses.
+  const hoy = toISODate(new Date());
+  const desde = [`${hoy.slice(0, 4)}-01-01`, addDays(hoy, -92)].sort()[0];
+
+  const ics = calendario({
+    nombre: cual === 'todas' ? 'Guardias Dénia (todas)' : 'Guardias Dénia',
+    descripcion: 'Guardias de residentes del Hospital Universitario de Dénia. Se actualiza solo.',
+    eventos: await (cual === 'todas' ? eventosTodas(user, desde) : eventosMias(uid, desde)),
+  });
+
+  res.set('Content-Type', 'text/calendar; charset=utf-8');
+  // Sin copias por el camino; si no ha cambiado nada, el ETag de Express responde 304.
+  res.set('Cache-Control', 'private, no-cache');
+  if (req.query.descargar) res.attachment('guardias-denia.ics');
+  res.send(ics);
+});
+
+router.get('/todas/:uid/:firma.ics', servir('todas'));
+router.get('/:uid/:firma.ics', servir('mias'));
 
 module.exports = router;

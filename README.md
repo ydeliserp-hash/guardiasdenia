@@ -125,6 +125,10 @@ Todos requieren `Authorization: Bearer <token>` salvo los de `/auth` de entrada.
 `PUT /guardias/:fecha` (r4/tutor) · `POST /planes/:anio/:mes/publicar` ·
 `POST /planes/:anio/:mes/borrador`
 
+**En el calendario del móvil:** `GET /ical/enlace` da las direcciones de suscripción de cada
+usuario: `/ical/:uid/:firma.ics` (sus guardias) y `/ical/todas/:uid/:firma.ics` (las de todos).
+Son `.ics` sin token, firmados, solo con meses publicados.
+
 **Estadísticas:** `GET /estadisticas?anio=&mes=`
 
 **Cambios/ventas:** `GET /solicitudes` · `POST /solicitudes` ·

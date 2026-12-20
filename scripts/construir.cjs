@@ -18,7 +18,7 @@ const esbuild = require('esbuild');
 
 const PUB = path.resolve(__dirname, '..', 'public');
 const DIST = path.join(PUB, 'dist');
-const JS = ['mock.js', 'api.js', 'ui.jsx', 'tweaks-panel.jsx', 'passkeys.jsx', 'screens-auth.jsx', 'arrastre.jsx', 'deshacer.jsx',
+const JS = ['mock.js', 'api.js', 'ui.jsx', 'tweaks-panel.jsx', 'passkeys.jsx', 'screens-auth.jsx', 'arrastre.jsx', 'deshacer.jsx', 'sincronizar.jsx',
   'screens-calendar.jsx', 'screens-stats.jsx', 'registro.jsx', 'screens-changes.jsx', 'screens-notis-profile.jsx',
   'screens-admin.jsx', 'app.jsx'];
 const CSS = ['fuentes.css', 'app.css', 'calendar.css'];
