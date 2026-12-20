@@ -169,14 +169,6 @@ function ProfileScreen() {
     { id: 'split', label: 'Cuadros' },
   ];
 
-  // En «sistema», quien cambia de día a noche es el aparato: se explica dónde se activa.
-  // (iOS 27 lo llama «Apariencia»; hasta iOS 26 era «Pantalla y brillo».)
-  const comoSistema = /iPhone|iPad/.test(BIO.aparato)
-    ? <>Como esté tu {BIO.aparato}. Para tenerlo claro de día y oscuro de noche, entra en los ajustes del {BIO.aparato}, pulsa <b>Apariencia</b> (o <b>Pantalla y brillo</b>) y elige <b>Automático</b>.</>
-    : BIO.aparato === 'Android'
-      ? <>Como esté tu móvil. Para tenerlo claro de día y oscuro de noche, programa el <b>tema oscuro</b> en los ajustes de <b>pantalla</b> del móvil.</>
-      : <>Como esté tu ordenador. Si él cambia de claro a oscuro, la app también.</>;
-
   // tipo de letra de la app (persistente)
   const [fuente, setFuente] = useState(() => localStorage.getItem('gd_font') || 'inter');
   const FUENTES = [
@@ -237,7 +229,7 @@ function ProfileScreen() {
         <div className="set-block">
           <div className="set-label">Tema</div>
           <SelectorTema />
-          {modoTema === 'sistema' && <p className="row-meta" style={{ marginTop: 9, lineHeight: 1.45 }}>{comoSistema}</p>}
+          {modoTema === 'sistema' && <p className="row-meta" style={{ marginTop: 9, lineHeight: 1.45 }}>Claro de día y oscuro de noche. Cambia solo al amanecer y al anochecer.</p>}
         </div>
         <div className="set-divider" />
         <div className="set-block">

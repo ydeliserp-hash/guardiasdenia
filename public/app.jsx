@@ -61,26 +61,19 @@ function applyAccent(hex) {
 /* deep-clone helpers for mutable mock state */
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-/* ¿Está el aparato en modo oscuro? Se mira cuando cambia (p. ej. al anochecer) y al volver
-   a la app, por si cambió con ella en segundo plano. Siempre con una consulta nueva: en
-   Safari, una guardada de antes puede seguir dando el valor antiguo. */
-const sistemaOscuro = () => window.matchMedia('(prefers-color-scheme: dark)');
-function seguirSistema(avisar) {
-  const consulta = sistemaOscuro();
-  consulta.addEventListener('change', avisar);
+/* Mira si ha amanecido o anochecido: cada minuto y al volver a la app. */
+function seguirElSol(avisar) {
+  const t = setInterval(avisar, 60000);
   document.addEventListener('visibilitychange', avisar);
-  return () => {
-    consulta.removeEventListener('change', avisar);
-    document.removeEventListener('visibilitychange', avisar);
-  };
+  return () => { clearInterval(t); document.removeEventListener('visibilitychange', avisar); };
 }
 
 function AppProvider({ children }) {
-  // Tema: claro u oscuro fijos, o «sistema» (como esté el aparato). Sin nada guardado es
-  // «sistema»; index.html usa el mismo criterio para no abrir en blanco de noche.
+  // Tema: claro u oscuro fijos, o «sistema»: claro de día y oscuro de noche, esté como esté
+  // el aparato (así lo pidió la usuaria). Sin nada guardado es «sistema».
   const [modoTema, setModoTema] = useState(() => localStorage.getItem('gd_theme') || 'sistema');
-  const oscuroFuera = React.useSyncExternalStore(seguirSistema, () => sistemaOscuro().matches);
-  const theme = modoTema !== 'sistema' ? modoTema : oscuroFuera ? 'dark' : 'light';
+  const noche = React.useSyncExternalStore(seguirElSol, () => esDeNoche(new Date())); // esDeNoche, en index.html
+  const theme = modoTema !== 'sistema' ? modoTema : noche ? 'dark' : 'light';
   const setTheme = useCallback((modo) => {
     if (modo === 'sistema') localStorage.removeItem('gd_theme'); else localStorage.setItem('gd_theme', modo);
     setModoTema(modo);

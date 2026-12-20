@@ -48,7 +48,7 @@
 <link rel="preload" href="vendor/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- dist:css --><link rel="stylesheet" href="dist/estilos-3a3a77b61f.css"><!-- /dist:css -->
 <script defer src="vendor/react-18.3.1.js"></script>
-<!-- dist:js --><script defer src="dist/app-69cd7fba30.js"></script><!-- /dist:js -->
+<!-- dist:js --><script defer src="dist/app-be29ad94c1.js"></script><!-- /dist:js -->
 <style>
   html, body { margin: 0; height: 100%; }
   body {
@@ -73,8 +73,19 @@
 </head>
 <body data-stage="light">
 <script>
-/* Abrir ya en oscuro si toca, sin un destello blanco. Mismo criterio que modoTema en app.jsx. */
-if ((localStorage.getItem('gd_theme') || (matchMedia('(prefers-color-scheme: dark)').matches && 'dark')) === 'dark') document.body.setAttribute('data-stage', 'dark');
+/* ¿Es de noche en Dénia? Hora de salida y puesta del sol de ese día (error de unos tres minutos).
+   Lo usa el tema «Sistema» (modoTema, en app.jsx). Está aquí para abrir ya en oscuro si toca,
+   sin un destello blanco. */
+function esDeNoche(d) {
+  var rad = Math.PI / 180, lat = 38.84 * rad, lon = 0.11, año = d.getUTCFullYear();
+  var n = (Date.UTC(año, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(año, 0, 0)) / 864e5;
+  var b = 2 * Math.PI * (n - 81) / 365, ecuacion = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+  var decl = 23.44 * rad * Math.sin(2 * Math.PI * (284 + n) / 365);
+  var medioDia = 720 - 4 * lon - ecuacion; /* en minutos UTC */
+  var mitad = 4 / rad * Math.acos((Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl)));
+  return Math.abs(d.getUTCHours() * 60 + d.getUTCMinutes() - medioDia) >= mitad;
+}
+if ((localStorage.getItem('gd_theme') || (esDeNoche(new Date()) && 'dark')) === 'dark') document.body.setAttribute('data-stage', 'dark');
 </script>
   <div id="stage"><div id="scaler"><div class="boot">Cargando…</div></div></div>
 
