@@ -520,15 +520,25 @@ function Shell() {
 
 /* ---------- Desktop layout: sidebar rail + wide content ---------- */
 function DeskRail() {
-  const { current, theme, toggleTheme, unread, screen, setScreen, isStaff } = useApp();
+  const { current, unread, screen, setScreen, isStaff } = useApp();
   const items = [
     { id: 'calendar', label: 'Calendario', icon: 'calendar' },
     { id: 'stats', label: 'Estadísticas', icon: 'stats' },
     { id: 'changes', label: 'Cambios', icon: 'swap' },
-    { id: 'profile', label: 'Ajustes', icon: 'gear' },
+    { id: 'externas', label: 'Guardias externas', icon: 'moon' },
+    ...(isStaff ? [{ id: 'admin', label: 'Administración', icon: 'shield' }] : []),
+    { id: 'notis', label: 'Notificaciones', icon: 'bell' },
   ];
-  if (isStaff) items.push({ id: 'admin', label: 'Administración', icon: 'shield' });
-  items.push({ id: 'externas', label: 'Guardias externas', icon: 'moon' });
+  const boton = (it) => (
+    <button key={it.id} className={'dk-navitem' + (screen === it.id ? ' active' : '')}
+      onClick={() => setScreen(it.id)}>
+      <span className="dk-ico">
+        <Icon name={it.icon} size={20} stroke={screen === it.id ? 2.3 : 2} />
+        {it.id === 'notis' && unread > 0 && <span className="dk-badge">{unread}</span>}
+      </span>
+      <span>{it.label}</span>
+    </button>
+  );
   return (
     <aside className="dk-rail">
       <div className="dk-brand">
@@ -539,35 +549,19 @@ function DeskRail() {
         </div>
       </div>
 
-      <nav className="dk-nav">
-        {items.map(it => (
-          <button key={it.id} className={'dk-navitem' + (screen === it.id ? ' active' : '')}
-            onClick={() => setScreen(it.id)}>
-            <Icon name={it.icon} size={20} stroke={screen === it.id ? 2.3 : 2} />
-            <span>{it.label}</span>
-          </button>
-        ))}
-      </nav>
+      <button className="dk-user" onClick={() => setScreen('profile')}>
+        <Avatar user={current} size={36} />
+        <div style={{ minWidth: 0, textAlign: 'left' }}>
+          <div className="dk-user-n">{current.nombre}</div>
+          <div className="dk-user-r">{current.role === 'tutor' ? 'Tutor' : current.role === 'r4' ? 'R4 · Admin' : current.role === 'externo' ? 'Externo' : current.anio}</div>
+        </div>
+      </button>
+
+      <nav className="dk-nav">{items.map(boton)}</nav>
 
       <div className="dk-rail-foot">
-        <button className={'dk-navitem' + (screen === 'notis' ? ' active' : '')} onClick={() => setScreen('notis')}>
-          <span style={{ position: 'relative', display: 'flex' }}>
-            <Icon name="bell" size={20} />
-            {unread > 0 && <span className="dk-badge">{unread}</span>}
-          </span>
-          <span>Notificaciones</span>
-        </button>
-        <button className="dk-navitem" onClick={toggleTheme}>
-          <Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} />
-          <span>Tema {theme === 'light' ? 'oscuro' : 'claro'}</span>
-        </button>
-        <button className="dk-user" onClick={() => setScreen('profile')}>
-          <Avatar user={current} size={36} />
-          <div style={{ minWidth: 0, textAlign: 'left' }}>
-            <div className="dk-user-n">{current.nombre}</div>
-            <div className="dk-user-r">{current.role === 'tutor' ? 'Tutor' : current.role === 'r4' ? 'R4 · Admin' : current.role === 'externo' ? 'Externo' : current.anio}</div>
-          </div>
-        </button>
+        {boton({ id: 'profile', label: 'Ajustes', icon: 'gear' })}
+        <SelectorTema />
         <LogoutButton className="dk-navitem" size={20} label="Cerrar sesión" />
       </div>
     </aside>

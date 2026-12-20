@@ -150,6 +150,18 @@ function Dialog({ open, onClose, children }) {
   );
 }
 
+/* Claro | Oscuro | Sistema: en Ajustes y en la columna lateral del ordenador */
+function SelectorTema() {
+  const { modoTema, setTheme } = useApp();
+  return (
+    <div className="seg" role="group" aria-label="Tema">
+      {[['light', 'Claro'], ['dark', 'Oscuro'], ['sistema', 'Sistema']].map(([id, nombre]) => (
+        <button key={id} className={modoTema === id ? 'on' : ''} onClick={() => setTheme(id)}>{nombre}</button>
+      ))}
+    </div>
+  );
+}
+
 /* Status pill */
 function StatusPill({ status }) {
   const m = GD.STATUS_META[status];

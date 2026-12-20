@@ -158,7 +158,7 @@ window.PushToggle = PushToggle;
 
 /* ---------- Ajustes (antes «Perfil») ---------- */
 function ProfileScreen() {
-  const { current, modoTema, setTheme, calTreatment, setCalTreatment, logout } = useApp();
+  const { current, modoTema, calTreatment, setCalTreatment, logout } = useApp();
   const s = (GD.STATS[GD.INI.y] || {})[current.id];
 
   const EJEMPLO = ['cielo', 'melocoton']; // dos colores cualesquiera para los dibujos de las vistas
@@ -236,11 +236,7 @@ function ProfileScreen() {
       <div className="card" style={{ padding: 4 }}>
         <div className="set-block">
           <div className="set-label">Tema</div>
-          <div className="seg">
-            {[['light', 'Claro'], ['dark', 'Oscuro'], ['sistema', 'Sistema']].map(([id, nombre]) => (
-              <button key={id} className={modoTema === id ? 'on' : ''} onClick={() => setTheme(id)}>{nombre}</button>
-            ))}
-          </div>
+          <SelectorTema />
           {modoTema === 'sistema' && <p className="row-meta" style={{ marginTop: 9, lineHeight: 1.45 }}>{comoSistema}</p>}
         </div>
         <div className="set-divider" />
