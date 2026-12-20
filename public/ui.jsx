@@ -42,6 +42,7 @@ function Avatar({ user, size = 38 }) {
     <div className="av" style={{
       width: size, height: size,
       background: GD.pastel(user),
+      color: GD.conColor(user) ? undefined : 'var(--text-muted)',
       fontSize: size * 0.38,
     }}>{GD.initials(user)}</div>
   );
@@ -51,9 +52,9 @@ function ColorDot({ color }) {
   return <span className="chip-dot" style={{ background: GD.PASTELS[color] || 'var(--surface-3)' }} />;
 }
 
-/* mini diagonal cell preview (for legend / treatment picker) */
+/* mini diagonal cell preview (treatment picker); a y b son claves de color */
 function MiniCell({ a, b, mode = 'diagonal', size = 30 }) {
-  const ua = GD.byId[a], ub = b ? GD.byId[b] : null;
+  const ua = { color: a }, ub = b ? { color: b } : null;
   if (!ub) {
     return <div className="mini-cell" style={{ width: size, height: size, background: GD.pastel(ua) }} />;
   }

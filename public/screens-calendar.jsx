@@ -9,13 +9,13 @@ function DayCell({ day, ids, dow, isToday, treatment, onClick, movible, elegido 
   const we = dow >= 4; // Vie/Sáb/Dom
   const desconocido = (id) => ({ id, nombre: 'Residente', ini: '·', color: null, anio: '' });
   // históricos/sin color: la celda es gris del tema → iniciales con texto del tema
-  const tinta = (u) => (u && u.color ? undefined : { color: 'var(--text-muted)' });
+  const tinta = (u) => (GD.conColor(u) ? undefined : { color: 'var(--text-muted)' });
   const ua = ids[0] ? (GD.byId[ids[0]] || desconocido(ids[0])) : null;
   const ub = ids[1] ? (GD.byId[ids[1]] || desconocido(ids[1])) : null;
   const cls = ['cell'];
   if (we) cls.push('we');
   if (ub && treatment === 'fichas') cls.push('fichas-mode');
-  if (ua && !ua.color) cls.push('ghost-top'); // histórico sin color bajo el número
+  if (ua && !GD.conColor(ua)) cls.push('ghost-top'); // histórico sin color bajo el número
   if (isToday) cls.push('today');
   if (!ua) cls.push('empty-day');
   if (movible) cls.push('movible');

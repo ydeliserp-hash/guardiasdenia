@@ -213,10 +213,12 @@ function ProfileScreen() {
   const { current, theme, toggleTheme, calTreatment, setCalTreatment, logout } = useApp();
   const s = (GD.STATS[GD.INI.y] || {})[current.id];
 
+  const EJEMPLO = ['cielo', 'melocoton']; // dos colores cualesquiera para los dibujos de las vistas
+  const dosColores = EJEMPLO.map(c => <i key={c} style={{ background: GD.PASTELS[c] }} />);
   const treatments = [
-    { id: 'diagonal', label: 'Diagonal', a: 'lucia', b: 'hugo' },
-    { id: 'fichas', label: 'Fichas', a: 'lucia', b: 'hugo' },
-    { id: 'split', label: 'Cuadros', a: 'lucia', b: 'hugo' },
+    { id: 'diagonal', label: 'Diagonal' },
+    { id: 'fichas', label: 'Fichas' },
+    { id: 'split', label: 'Cuadros' },
   ];
 
   // tipo de letra de la app (persistente)
@@ -288,10 +290,10 @@ function ProfileScreen() {
             {treatments.map(t => (
               <button key={t.id} className={'treat' + (calTreatment === t.id ? ' on' : '')} onClick={() => setCalTreatment(t.id)}>
                 {t.id === 'split'
-                  ? <span className="treat-split-ico"><i style={{ background: GD.pastel(GD.byId[t.a]) }} /><i style={{ background: GD.pastel(GD.byId[t.b]) }} /></span>
+                  ? <span className="treat-split-ico">{dosColores}</span>
                   : t.id === 'fichas'
-                    ? <span className="treat-fichas-ico"><i style={{ background: GD.pastel(GD.byId[t.a]) }} /><i style={{ background: GD.pastel(GD.byId[t.b]) }} /></span>
-                    : <MiniCell a={t.a} b={t.b} mode={t.id} size={42} />}
+                    ? <span className="treat-fichas-ico">{dosColores}</span>
+                    : <MiniCell a={EJEMPLO[0]} b={EJEMPLO[1]} mode={t.id} size={42} />}
                 <span>{t.label}</span>
               </button>
             ))}

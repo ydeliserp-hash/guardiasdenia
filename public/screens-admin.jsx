@@ -241,7 +241,9 @@ function AdminScreen() {
               );
             })}
           </div>
-          <div className="mini-note" style={{ marginTop: 8 }}>Los colores en uso aparecen deshabilitados.</div>
+          <div className="mini-note" style={{ marginTop: 8 }}>{GD.PASTEL_ORDER.every(c => usedColors.has(c))
+            ? 'No queda ningún color libre: hay diez, uno por persona. Da de baja a quien ya no haga guardias y el suyo quedará libre.'
+            : 'Los colores en uso aparecen deshabilitados.'}</div>
         </div>
         )}
         {/* Botón final siempre visible (fijo al pie de la hoja), activo al completar los datos */}

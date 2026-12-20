@@ -14,7 +14,11 @@ const { registrarAuditoria } = require('../services/audit');
 
 const router = express.Router();
 
-const COLORES = ['rosa', 'melocoton', 'amarillo', 'menta', 'salvia', 'cielo', 'bebe', 'lavanda', 'lila', 'coral', 'turquesa', 'arena'];
+// Claves de la paleta (las mismas que en public/mock.js, donde está el color que
+// corresponde a cada una). La base de datos admite dos más, «lavanda» y «lila»,
+// que ya no se usan.
+const COLORES = ['amarillo', 'cielo', 'bebe', 'salvia', 'menta', 'melocoton', 'coral', 'turquesa', 'rosa', 'arena'];
+const COLOR_OCUPADO = 'Ese color ya lo tiene otra persona. Elige otro.';
 const ROLES = ['tutor', 'r4', 'residente', 'externo'];
 
 const altaSchema = z.object({
@@ -24,7 +28,7 @@ const altaSchema = z.object({
   role: z.enum(ROLES),
   anio: z.string().trim().min(1, 'El año/etiqueta de residencia es obligatorio.'),
   // El tutor no necesita color (no sale en el calendario); el resto sí.
-  color: z.enum(COLORES, { errorMap: () => ({ message: `Color inválido. Debe ser uno de: ${COLORES.join(', ')}.` }) }).optional(),
+  color: z.enum(COLORES, { errorMap: () => ({ message: 'Elige un color de la lista.' }) }).optional(),
   aplica_limites: z.boolean().optional(),
   hace_guardias: z.boolean().optional(),
 }).refine((d) => d.role === 'tutor' || !!d.color, {
@@ -42,7 +46,7 @@ const editarSchema = z.object({
   anio: z.string().trim().min(1).optional(),
   role: z.enum(ROLES).optional(),
   // null = quitar el color (p. ej. al pasar a tutor)
-  color: z.enum(COLORES).nullable().optional(),
+  color: z.enum(COLORES, { errorMap: () => ({ message: 'Elige un color de la lista.' }) }).nullable().optional(),
   aplica_limites: z.boolean().optional(),
   hace_guardias: z.boolean().optional(),
   activo: z.boolean().optional(),
@@ -113,7 +117,7 @@ router.post(
 
     const creado = await withTransaction(async (client) => {
       if (color && await colorOcupado(client, color)) {
-        throw errores.conflicto(`El color "${color}" ya está en uso por otro usuario activo.`);
+        throw errores.conflicto(COLOR_OCUPADO);
       }
       const { rows: dniRows } = await client.query('SELECT nombre, activo FROM users WHERE dni = $1', [dni]);
       if (dniRows.length) {
@@ -163,7 +167,7 @@ router.patch(
 
       if (cambios.color && cambios.color !== prev.color) {
         if (await colorOcupado(client, cambios.color, prev.id)) {
-          throw errores.conflicto(`El color "${cambios.color}" ya está en uso por otro usuario activo.`);
+          throw errores.conflicto(COLOR_OCUPADO);
         }
       }
 

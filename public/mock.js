@@ -3,26 +3,17 @@
    All data simulated. Attaches GD to window.
    ============================================================ */
 (function () {
-  const PASTELS = {
-    rosa:      'var(--p-rosa)',
-    melocoton: 'var(--p-melocoton)',
-    amarillo:  'var(--p-amarillo)',
-    menta:     'var(--p-menta)',
-    salvia:    'var(--p-salvia)',
-    cielo:     'var(--p-cielo)',
-    bebe:      'var(--p-bebe)',
-    lavanda:   'var(--p-lavanda)',
-    lila:      'var(--p-lila)',
-    coral:     'var(--p-coral)',
-    turquesa:  'var(--p-turquesa)',
-    arena:     'var(--p-arena)',
-  };
-  const PASTEL_ORDER = ['rosa','melocoton','amarillo','menta','salvia','cielo','bebe','lavanda','lila','coral','turquesa','arena'];
+  // Colores de los residentes (los eligió la usuaria en dic-2026). Los tonos, en app.css.
+  // La clave es lo que hay guardado en la base de datos (tipo pastel_color) y NO se
+  // cambia al cambiar la paleta: así nadie pierde su color ni hay que tocar datos. Por
+  // eso dos no se llaman como se ven: «coral» es morado y «turquesa» es gris.
+  // El servidor acepta estas mismas claves (COLORES, en src/routes/usuarios.js).
   const PASTEL_LABEL = {
-    rosa:'Rosa', melocoton:'Melocotón', amarillo:'Amarillo', menta:'Menta', salvia:'Salvia',
-    cielo:'Azul cielo', bebe:'Azul bebé', lavanda:'Lavanda', lila:'Lila', coral:'Coral',
-    turquesa:'Turquesa', arena:'Arena',
+    amarillo:'Amarillo', cielo:'Azul claro', bebe:'Azul', salvia:'Verde claro', menta:'Verde',
+    melocoton:'Naranja', coral:'Morado', turquesa:'Gris', rosa:'Rosa', arena:'Marrón',
   };
+  const PASTEL_ORDER = Object.keys(PASTEL_LABEL);
+  const PASTELS = Object.fromEntries(PASTEL_ORDER.map(c => [c, `var(--p-${c})`]));
 
   // role: tutor | r4 | residente | externo
   const USERS = [
@@ -136,14 +127,16 @@
   const DOW = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 
   function initials(u){ return u ? u.ini : '·'; }
-  function pastel(u){ return (u && PASTELS[u.color]) ? PASTELS[u.color] : 'var(--surface-3)'; }
+  // sin color (tutores, históricos): gris del tema, así que la tinta también es la del tema
+  function conColor(u){ return !!(u && PASTELS[u.color]); }
+  function pastel(u){ return conColor(u) ? PASTELS[u.color] : 'var(--surface-3)'; }
 
   window.GD = {
     PASTELS, PASTEL_ORDER, PASTEL_LABEL,
     USERS, byId,
     SHIFTS_2026_06, STATS, REQUESTS, NOTIS,
     STATUS_META, MONTHS, DOW,
-    initials, pastel,
+    initials, pastel, conColor,
     // current logged-in user id (default resident)
     CURRENT: 'lucia',
     YEAR: 2026, MONTH: 5, // June (0-indexed)
