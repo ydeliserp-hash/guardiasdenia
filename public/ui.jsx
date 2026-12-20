@@ -75,20 +75,68 @@ function Overlay({ children }) {
   return host ? ReactDOM.createPortal(children, host) : children;
 }
 
+/* Con el ratón, las ventanas se mueven agarrándolas por la cabecera o por un hueco.
+   Al moverla queda fijada por arriba: si luego crece (al cambiar de rol), lo hace hacia
+   abajo y la cabecera sigue a mano. */
+const ASAS = '.sheet-grab, .sheet-title, .sheet-sub, .dlg-title, .dlg-icon';
+function moverVentana(e) {
+  const v = e.currentTarget, r = v.getBoundingClientRect();
+  if (e.button !== 0 || !(e.target === v || e.target.closest(ASAS))) return;
+  if (e.clientX - r.left > v.clientWidth) return; // es la barra de desplazamiento
+  e.preventDefault(); // que no seleccione texto
+  const { clientX: x0, clientY: y0 } = e;
+  const entre = (n, min, max) => Math.max(min, Math.min(max, n));
+  const mover = (m) => {
+    if (!m.buttons) { soltar(); return; }
+    if (!v.classList.contains('movida') && Math.hypot(m.clientX - x0, m.clientY - y0) < 4) return;
+    v.classList.add('movida', 'moviendo');
+    Object.assign(v.style, {
+      width: r.width + 'px',
+      left: entre(r.left + m.clientX - x0, 90 - r.width, window.innerWidth - 90) + 'px', // siempre queda de dónde agarrarla
+      top: entre(r.top + m.clientY - y0, 0, window.innerHeight - 60) + 'px',
+    });
+  };
+  const soltar = () => {
+    v.classList.remove('moviendo');
+    window.removeEventListener('mousemove', mover);
+    window.removeEventListener('mouseup', soltar);
+  };
+  window.addEventListener('mousemove', mover);
+  window.addEventListener('mouseup', soltar);
+}
+// si cambia el tamaño del navegador, vuelven a su sitio: podrían haberse quedado fuera
+window.addEventListener('resize', () => document.querySelectorAll('.movida').forEach((v) => {
+  v.classList.remove('movida');
+  v.removeAttribute('style');
+}));
+
+/* Fondo de las ventanas: al pulsarlo se cierran, salvo que se haya empezado a pulsar
+   dentro (al mover la ventana o seleccionar texto se puede acabar soltando fuera). */
+function Velo({ className, onClose, children }) {
+  const desdeDentro = useRef(false);
+  return (
+    <Overlay>
+      <div className={className}
+        onMouseDown={e => { desdeDentro.current = e.target !== e.currentTarget; }}
+        onClick={() => { if (!desdeDentro.current) onClose(); desdeDentro.current = false; }}>
+        {children}
+      </div>
+    </Overlay>
+  );
+}
+
 /* Bottom sheet */
 function Sheet({ open, onClose, children, title, sub }) {
   if (!open) return null;
   return (
-    <Overlay>
-      <div className="scrim" onClick={onClose}>
-        <div className="sheet" onClick={e => e.stopPropagation()}>
-          <div className="sheet-grab" />
-          {title && <div className="sheet-title">{title}</div>}
-          {sub && <div className="sheet-sub">{sub}</div>}
-          {children}
-        </div>
+    <Velo className="scrim" onClose={onClose}>
+      <div className="sheet" onMouseDown={moverVentana} onClick={e => e.stopPropagation()}>
+        <div className="sheet-grab" />
+        {title && <div className="sheet-title">{title}</div>}
+        {sub && <div className="sheet-sub">{sub}</div>}
+        {children}
       </div>
-    </Overlay>
+    </Velo>
   );
 }
 
@@ -96,11 +144,9 @@ function Sheet({ open, onClose, children, title, sub }) {
 function Dialog({ open, onClose, children }) {
   if (!open) return null;
   return (
-    <Overlay>
-      <div className="scrim center" onClick={onClose}>
-        <div className="dialog" onClick={e => e.stopPropagation()}>{children}</div>
-      </div>
-    </Overlay>
+    <Velo className="scrim center" onClose={onClose}>
+      <div className="dialog" onMouseDown={moverVentana} onClick={e => e.stopPropagation()}>{children}</div>
+    </Velo>
   );
 }
 
