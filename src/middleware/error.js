@@ -4,6 +4,9 @@ const { ApiError } = require('../utils/errors');
 
 /** Ruta no encontrada → 404 en español. */
 function notFound(_req, res) {
+  // Que nadie lo recuerde: vercel.json deja guardar un año lo que haya en /dist y /vendor, y
+  // un archivo que falta mientras se publica una versión existirá unos segundos después.
+  res.set('Cache-Control', 'no-store');
   res.status(404).json({
     error: { codigo: 'no_encontrado', mensaje: 'La ruta solicitada no existe.' },
   });

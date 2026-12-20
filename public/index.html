@@ -13,6 +13,21 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#16304f">
 <script>
+/* Mientras se publica una versión nueva puede faltar un archivo unos segundos: en vez de
+   quedarse en «Cargando…», la app se vuelve a abrir sola, hasta tres veces. */
+(function () {
+  var recargando;
+  window.addEventListener('error', function (e) {
+    if (recargando || !(e.target.tagName === 'SCRIPT' || e.target.rel === 'stylesheet')) return;
+    var n = +sessionStorage.getItem('gd_reintentos');
+    if (n >= 3) { document.querySelector('.boot').textContent = 'No se ha podido abrir. Cierra la app y vuelve a abrirla.'; return; }
+    recargando = true;
+    sessionStorage.setItem('gd_reintentos', n + 1); /* app.jsx lo borra al arrancar */
+    setTimeout(function () { location.reload(); }, 2000);
+  }, true);
+})();
+</script>
+<script>
 /* Pide ya los datos del calendario, mientras se descarga la app (los recoge api.js).
    El mes es el actual o, antes de 2027, enero de 2027: igual que INICIO en app.jsx. */
 (function () {
@@ -33,7 +48,7 @@
 <link rel="preload" href="vendor/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- dist:css --><link rel="stylesheet" href="dist/estilos-9ca2371fb2.css"><!-- /dist:css -->
 <script defer src="vendor/react-18.3.1.js"></script>
-<!-- dist:js --><script defer src="dist/app-7d37a109be.js"></script><!-- /dist:js -->
+<!-- dist:js --><script defer src="dist/app-fa3705ba9f.js"></script><!-- /dist:js -->
 <style>
   html, body { margin: 0; height: 100%; }
   body {

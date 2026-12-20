@@ -651,6 +651,7 @@ function TweaksBridge() {
 /* ---------- mount + responsive scale ---------- */
 const scaler = document.getElementById('scaler');
 scaler.innerHTML = '';
+sessionStorage.removeItem('gd_reintentos'); // ha arrancado bien (ver index.html)
 ReactDOM.createRoot(scaler).render(<App />);
 
 // Sin marco de dispositivo ya no se escala nada: la app ocupa la pantalla.
