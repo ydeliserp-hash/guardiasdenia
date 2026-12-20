@@ -97,11 +97,11 @@ router.get(
   }),
 );
 
-// POST /usuarios — alta (r4/tutor). Genera código de activación sin caducidad.
+// POST /usuarios — alta (solo tutor). Genera código de activación sin caducidad.
 router.post(
   '/',
   requireAuth,
-  requireRole('r4', 'tutor'),
+  requireRole('tutor'),
   validate(altaSchema),
   asyncHandler(async (req, res) => {
     const { nombre, dni, role, anio } = req.body;
@@ -151,7 +151,23 @@ router.post(
   }),
 );
 
-// PATCH /usuarios/:id — editar (r4/tutor). Incluye toggle aplica_limites.
+/**
+ * Las altas y los colores son solo del tutor. Para que un R4 no pueda saltárselo,
+ * tampoco puede dar ni quitar el rol de tutor ni reactivar a quien está de baja.
+ */
+function exigirPermitidoAR4(cambios, prev) {
+  if ('color' in cambios && cambios.color !== prev.color) {
+    throw errores.prohibido('Solo un tutor puede cambiar los colores.');
+  }
+  if (cambios.role && cambios.role !== prev.role && [cambios.role, prev.role].includes('tutor')) {
+    throw errores.prohibido('Solo un tutor puede dar o quitar el rol de tutor.');
+  }
+  if (cambios.activo && !prev.activo) {
+    throw errores.prohibido('Solo un tutor puede dar de alta a un usuario.');
+  }
+}
+
+// PATCH /usuarios/:id — editar (r4/tutor; el R4, con límites). Incluye toggle aplica_limites.
 router.patch(
   '/:id',
   requireAuth,
@@ -164,6 +180,7 @@ router.patch(
       const { rows: prevRows } = await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [req.params.id]);
       const prev = prevRows[0];
       if (!prev) throw errores.noEncontrado('Usuario no encontrado.');
+      if (req.user.role !== 'tutor') exigirPermitidoAR4(cambios, prev);
 
       if (cambios.color && cambios.color !== prev.color) {
         if (await colorOcupado(client, cambios.color, prev.id)) {

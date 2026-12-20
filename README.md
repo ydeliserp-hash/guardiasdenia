@@ -98,7 +98,8 @@ El solicitante puede `cancelar` mientras esté pendiente.
 | Crear / aceptar / rechazar (compañero) solicitud propia | ✅ | ✅ | ✅ | — |
 | Editar planilla / publicar | — | — | ✅ | ✅ |
 | **Aprobar/rechazar cambios (final)** | — | — | **❌** | ✅ |
-| Alta/baja/edición de usuarios | — | — | ✅ | ✅ |
+| Edición y baja de usuarios | — | — | ✅ | ✅ |
+| **Alta de usuarios, colores y rol de tutor** | — | — | **❌** | ✅ |
 | Consultar histórico de auditoría | — | — | ✅ | ✅ |
 
 > Los **R4 NO aprueban cambios** (solo el tutor). Los R4 son administradores de

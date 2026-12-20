@@ -11,7 +11,7 @@ const ROLES = [
 /* Debajo de «Rol»: qué implica elegir R4 */
 function NotaRol({ f }) {
   if (f.role !== 'r4') return null;
-  return <div className="mini-note" style={{ marginTop: 8 }}>El R4 funciona como administrador: además de hacer sus guardias, prepara el calendario y gestiona usuarios.</div>;
+  return <div className="mini-note" style={{ marginTop: 8 }}>El R4 funciona como administrador: además de hacer sus guardias, prepara el calendario y corrige los datos de los usuarios. Las altas y los colores son solo del tutor.</div>;
 }
 /* El año es informativo: lo que da acceso a Administración es el rol */
 function AvisoRolR4({ f }) {
@@ -64,7 +64,7 @@ function AdminScreen() {
     setEditing(u);
   }
 
-  const editColorOk = fe && (fe.role === 'tutor' || fe.color);
+  const editColorOk = fe && (!isTutor || fe.role === 'tutor' || fe.color); // el R4 no toca los colores
   const completoE = !!(fe && fe.nombre.trim() && fe.dni.trim() && editColorOk);
 
   async function guardarEdicion() {
@@ -76,7 +76,7 @@ function AdminScreen() {
         dni: fe.dni.trim().toUpperCase(),
         role: fe.role,
         anio: fe.role === 'externo' ? 'Externo' : fe.role === 'tutor' ? 'Tutor' : fe.anio,
-        color: fe.role === 'tutor' ? null : fe.color,
+        ...(isTutor ? { color: fe.role === 'tutor' ? null : fe.color } : {}),
         aplica_limites: fe.role === 'externo' ? fe.limites : true,
         hace_guardias: fe.role !== 'tutor',
       });
@@ -134,7 +134,7 @@ function AdminScreen() {
     <div className="page-pad">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <h2 className="page-title" style={{ flex: 1 }}>Administración</h2>
-        <button className="btn btn-primary btn-sm" onClick={() => { reset(); setAdding(true); }}><Icon name="plus" size={16} /> Alta</button>
+        {isTutor && <button className="btn btn-primary btn-sm" onClick={() => { reset(); setAdding(true); }}><Icon name="plus" size={16} /> Alta</button>}
       </div>
       <p className="page-sub">Gestión de usuarios y plan de guardias.</p>
 
@@ -290,7 +290,9 @@ function AdminScreen() {
           <div className="field">
             <label className="field-label">Rol</label>
             <div className="seg">
-              {ROLES.map(r => <button key={r.id} className={fe.role === r.id ? 'on' : ''} onClick={() => elegirE({ role: r.id })}>{r.label}</button>)}
+              {/* un R4 no puede dar ni quitar el rol de tutor */}
+              {ROLES.filter(r => isTutor || (r.id === 'tutor') === (editing.role === 'tutor'))
+                .map(r => <button key={r.id} className={fe.role === r.id ? 'on' : ''} onClick={() => elegirE({ role: r.id })}>{r.label}</button>)}
             </div>
             <NotaRol f={fe} />
           </div>
@@ -309,7 +311,15 @@ function AdminScreen() {
               <div className="set-toggle" data-on={fe.limites}><span /></div>
             </button>
           )}
-          {fe.role !== 'tutor' && (
+          {fe.role !== 'tutor' && !isTutor && (
+            <div className="field">
+              <label className="field-label">Color asignado</label>
+              <div className="row-meta" style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                <ColorDot color={editing.color} /> Solo un tutor puede cambiarlo.
+              </div>
+            </div>
+          )}
+          {fe.role !== 'tutor' && isTutor && (
             <div className="field" style={{ marginTop: 6 }}>
               <label className="field-label">Color asignado</label>
               <div className="color-grid">
