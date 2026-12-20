@@ -46,6 +46,10 @@ router.get(
       `SELECT * FROM audit_log ${where} ORDER BY creado_en DESC LIMIT $${i}`,
       params,
     );
+    // Los DNI solo los ve el tutor, que es quien gestiona los usuarios.
+    if (req.user.role !== 'tutor') {
+      for (const { detalle } of rows) { delete detalle?.dni; delete detalle?.cambios?.dni; }
+    }
     res.json(rows.map(serializeAudit));
   }),
 );

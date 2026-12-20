@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { z } = require('zod');
 
 const { query, withTransaction } = require('../config/db');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const asyncHandler = require('../middleware/asyncHandler');
 const { errores } = require('../utils/errors');
@@ -13,6 +13,11 @@ const { serializeUser } = require('../utils/serialize');
 const { registrarAuditoria } = require('../services/audit');
 
 const router = express.Router();
+
+// Los usuarios los gestionan solo los tutores: altas, datos, colores y bajas.
+function soloTutor(req, _res, next) {
+  next(req.user.role === 'tutor' ? undefined : errores.prohibido('Solo un tutor puede gestionar los usuarios.'));
+}
 
 // Claves de la paleta (las mismas que en public/mock.js, donde está el color que
 // corresponde a cada una). La base de datos admite dos más, «lavanda» y «lila»,
@@ -74,21 +79,17 @@ async function colorOcupado(db, color, excluirId = null) {
   return rows.length > 0;
 }
 
-// GET /usuarios — staff (r4/tutor) ve la lista completa (incl. código de
-// activación pendiente); el resto ve los campos públicos de los usuarios
-// activos (sin DNI), necesarios para pintar calendario y solicitudes.
+// GET /usuarios — todos, también los de baja: guardias y solicitudes antiguas
+// los referencian y el calendario debe poder pintarlos. El DNI y el código de
+// activación (con ellos se entra en la cuenta) solo los recibe el tutor.
 router.get(
   '/',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const esStaff = ['r4', 'tutor'].includes(req.user.role);
-    if (esStaff) {
-      const { rows } = await query('SELECT * FROM users ORDER BY activo DESC, nombre ASC');
+    const { rows } = await query('SELECT * FROM users ORDER BY activo DESC, nombre ASC');
+    if (req.user.role === 'tutor') {
       return res.json(rows.map((u) => serializeUser(u, { incluirCodigo: true })));
     }
-    // También los inactivos (sin DNI): guardias y solicitudes antiguas pueden
-    // referenciarlos y el calendario debe poder pintarlos siempre.
-    const { rows } = await query('SELECT * FROM users ORDER BY activo DESC, nombre ASC');
     res.json(rows.map((u) => {
       const pub = serializeUser(u);
       delete pub.dni;
@@ -101,7 +102,7 @@ router.get(
 router.post(
   '/',
   requireAuth,
-  requireRole('tutor'),
+  soloTutor,
   validate(altaSchema),
   asyncHandler(async (req, res) => {
     const { nombre, dni, role, anio } = req.body;
@@ -151,27 +152,11 @@ router.post(
   }),
 );
 
-/**
- * Las altas y los colores son solo del tutor. Para que un R4 no pueda saltárselo,
- * tampoco puede dar ni quitar el rol de tutor ni reactivar a quien está de baja.
- */
-function exigirPermitidoAR4(cambios, prev) {
-  if ('color' in cambios && cambios.color !== prev.color) {
-    throw errores.prohibido('Solo un tutor puede cambiar los colores.');
-  }
-  if (cambios.role && cambios.role !== prev.role && [cambios.role, prev.role].includes('tutor')) {
-    throw errores.prohibido('Solo un tutor puede dar o quitar el rol de tutor.');
-  }
-  if (cambios.activo && !prev.activo) {
-    throw errores.prohibido('Solo un tutor puede dar de alta a un usuario.');
-  }
-}
-
-// PATCH /usuarios/:id — editar (r4/tutor; el R4, con límites). Incluye toggle aplica_limites.
+// PATCH /usuarios/:id — editar (solo tutor). Incluye toggle aplica_limites.
 router.patch(
   '/:id',
   requireAuth,
-  requireRole('r4', 'tutor'),
+  soloTutor,
   validate(editarSchema),
   asyncHandler(async (req, res) => {
     const cambios = req.body;
@@ -180,7 +165,6 @@ router.patch(
       const { rows: prevRows } = await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [req.params.id]);
       const prev = prevRows[0];
       if (!prev) throw errores.noEncontrado('Usuario no encontrado.');
-      if (req.user.role !== 'tutor') exigirPermitidoAR4(cambios, prev);
 
       if (cambios.color && cambios.color !== prev.color) {
         if (await colorOcupado(client, cambios.color, prev.id)) {
@@ -240,11 +224,11 @@ router.patch(
   }),
 );
 
-// DELETE /usuarios/:id — baja lógica (libera el color).
+// DELETE /usuarios/:id — baja lógica (solo tutor). Libera el color.
 router.delete(
   '/:id',
   requireAuth,
-  requireRole('r4', 'tutor'),
+  soloTutor,
   asyncHandler(async (req, res) => {
     const out = await withTransaction(async (client) => {
       const { rows: prevRows } = await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [req.params.id]);

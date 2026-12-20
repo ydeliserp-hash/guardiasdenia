@@ -11,7 +11,7 @@ const ROLES = [
 /* Debajo de «Rol»: qué implica elegir R4 */
 function NotaRol({ f }) {
   if (f.role !== 'r4') return null;
-  return <div className="mini-note" style={{ marginTop: 8 }}>El R4 funciona como administrador: además de hacer sus guardias, prepara el calendario y corrige los datos de los usuarios. Las altas y los colores son solo del tutor.</div>;
+  return <div className="mini-note" style={{ marginTop: 8 }}>El R4 funciona como administrador: además de hacer sus guardias, prepara y publica el calendario. Los usuarios los gestiona solo el tutor.</div>;
 }
 /* El año es informativo: lo que da acceso a Administración es el rol */
 function AvisoRolR4({ f }) {
@@ -64,7 +64,7 @@ function AdminScreen() {
     setEditing(u);
   }
 
-  const editColorOk = fe && (!isTutor || fe.role === 'tutor' || fe.color); // el R4 no toca los colores
+  const editColorOk = fe && (fe.role === 'tutor' || fe.color);
   const completoE = !!(fe && fe.nombre.trim() && fe.dni.trim() && editColorOk);
 
   async function guardarEdicion() {
@@ -76,7 +76,7 @@ function AdminScreen() {
         dni: fe.dni.trim().toUpperCase(),
         role: fe.role,
         anio: fe.role === 'externo' ? 'Externo' : fe.role === 'tutor' ? 'Tutor' : fe.anio,
-        ...(isTutor ? { color: fe.role === 'tutor' ? null : fe.color } : {}),
+        color: fe.role === 'tutor' ? null : fe.color,
         aplica_limites: fe.role === 'externo' ? fe.limites : true,
         hace_guardias: fe.role !== 'tutor',
       });
@@ -136,7 +136,7 @@ function AdminScreen() {
         <h2 className="page-title" style={{ flex: 1 }}>Administración</h2>
         {isTutor && <button className="btn btn-primary btn-sm" onClick={() => { reset(); setAdding(true); }}><Icon name="plus" size={16} /> Alta</button>}
       </div>
-      <p className="page-sub">Gestión de usuarios y plan de guardias.</p>
+      <p className="page-sub">{isTutor ? 'Gestión de usuarios y plan de guardias.' : 'Plan de guardias, histórico y lista de usuarios.'}</p>
 
       <button className="card admin-cta" onClick={() => { setScreen('calendar'); setEditMode(true); }}>
         <div className="admin-cta-icn"><Icon name="edit" size={20} /></div>
@@ -170,7 +170,7 @@ function AdminScreen() {
       <div className="section-label">Usuarios ({users.length})</div>
       <div className="card" style={{ padding: '4px 16px' }}>
         {users.map(u => (
-          <div key={u.id} className="row" onClick={() => abrirEdicion(u)} style={{ cursor: 'pointer' }}>
+          <div key={u.id} className="row" onClick={isTutor ? () => abrirEdicion(u) : undefined} style={{ cursor: isTutor ? 'pointer' : 'default' }}>
             <ColorDot color={u.color} />
             <div className="row-main">
               <div className="row-title">{u.nombre}</div>
@@ -186,10 +186,10 @@ function AdminScreen() {
               <span className={'pill ' + (u.role === 'tutor' ? 'pill-blue' : u.role === 'externo' ? 'pill-muted' : 'pill-green')}>{ROLE_LABEL[u.role]}</span>
               {u.role === 'externo' && !u.limites && <span className="mini-note">sin control Vi/Sa/Do</span>}
             </div>
-            <Icon name="chevR" size={16} style={{ color: 'var(--text-faint)', flexShrink: 0 }} />
+            {isTutor && <Icon name="chevR" size={16} style={{ color: 'var(--text-faint)', flexShrink: 0 }} />}
           </div>
         ))}
-        <div className="mini-note" style={{ padding: '2px 0 10px' }}>Toca un usuario para editar sus datos.</div>
+        <div className="mini-note" style={{ padding: '2px 0 10px' }}>{isTutor ? 'Toca un usuario para editar sus datos.' : 'Solo un tutor puede dar de alta, corregir datos o dar de baja.'}</div>
       </div>
 
       {/* Alta de usuario */}
@@ -290,9 +290,7 @@ function AdminScreen() {
           <div className="field">
             <label className="field-label">Rol</label>
             <div className="seg">
-              {/* un R4 no puede dar ni quitar el rol de tutor */}
-              {ROLES.filter(r => isTutor || (r.id === 'tutor') === (editing.role === 'tutor'))
-                .map(r => <button key={r.id} className={fe.role === r.id ? 'on' : ''} onClick={() => elegirE({ role: r.id })}>{r.label}</button>)}
+              {ROLES.map(r => <button key={r.id} className={fe.role === r.id ? 'on' : ''} onClick={() => elegirE({ role: r.id })}>{r.label}</button>)}
             </div>
             <NotaRol f={fe} />
           </div>
@@ -311,15 +309,7 @@ function AdminScreen() {
               <div className="set-toggle" data-on={fe.limites}><span /></div>
             </button>
           )}
-          {fe.role !== 'tutor' && !isTutor && (
-            <div className="field">
-              <label className="field-label">Color asignado</label>
-              <div className="row-meta" style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                <ColorDot color={editing.color} /> Solo un tutor puede cambiarlo.
-              </div>
-            </div>
-          )}
-          {fe.role !== 'tutor' && isTutor && (
+          {fe.role !== 'tutor' && (
             <div className="field" style={{ marginTop: 6 }}>
               <label className="field-label">Color asignado</label>
               <div className="color-grid">

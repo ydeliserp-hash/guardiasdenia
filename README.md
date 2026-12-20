@@ -98,12 +98,11 @@ El solicitante puede `cancelar` mientras esté pendiente.
 | Crear / aceptar / rechazar (compañero) solicitud propia | ✅ | ✅ | ✅ | — |
 | Editar planilla / publicar | — | — | ✅ | ✅ |
 | **Aprobar/rechazar cambios (final)** | — | — | **❌** | ✅ |
-| Edición y baja de usuarios | — | — | ✅ | ✅ |
-| **Alta de usuarios, colores y rol de tutor** | — | — | **❌** | ✅ |
+| **Gestionar usuarios (altas, datos, colores y bajas)** | — | — | **❌** | ✅ |
 | Consultar histórico de auditoría | — | — | ✅ | ✅ |
 
-> Los **R4 NO aprueban cambios** (solo el tutor). Los R4 son administradores de
-> planilla y usuarios. Un residente solo puede ofrecer **sus propias** guardias.
+> Los **R4 NO aprueban cambios ni gestionan usuarios** (solo el tutor), ni reciben
+> DNI ni códigos de activación. Son administradores de la planilla. Un residente solo puede ofrecer **sus propias** guardias.
 
 ### Histórico / auditoría
 
