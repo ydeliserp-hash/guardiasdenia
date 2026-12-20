@@ -158,7 +158,7 @@ window.PushToggle = PushToggle;
 
 /* ---------- Ajustes (antes «Perfil») ---------- */
 function ProfileScreen() {
-  const { current, theme, toggleTheme, calTreatment, setCalTreatment, logout } = useApp();
+  const { current, modoTema, setTheme, calTreatment, setCalTreatment, logout } = useApp();
   const s = (GD.STATS[GD.INI.y] || {})[current.id];
 
   const EJEMPLO = ['cielo', 'melocoton']; // dos colores cualesquiera para los dibujos de las vistas
@@ -168,6 +168,14 @@ function ProfileScreen() {
     { id: 'fichas', label: 'Fichas' },
     { id: 'split', label: 'Cuadros' },
   ];
+
+  // En «sistema», quien cambia de día a noche es el aparato: se explica dónde se activa.
+  // (iOS 27 lo llama «Apariencia»; hasta iOS 26 era «Pantalla y brillo».)
+  const comoSistema = /iPhone|iPad/.test(BIO.aparato)
+    ? <>Como esté tu {BIO.aparato}. Para tenerlo claro de día y oscuro de noche, entra en los ajustes del {BIO.aparato}, pulsa <b>Apariencia</b> (o <b>Pantalla y brillo</b>) y elige <b>Automático</b>.</>
+    : BIO.aparato === 'Android'
+      ? <>Como esté tu móvil. Para tenerlo claro de día y oscuro de noche, programa el <b>tema oscuro</b> en los ajustes de <b>pantalla</b> del móvil.</>
+      : <>Como esté tu ordenador. Si él cambia de claro a oscuro, la app también.</>;
 
   // tipo de letra de la app (persistente)
   const [fuente, setFuente] = useState(() => localStorage.getItem('gd_font') || 'inter');
@@ -226,11 +234,15 @@ function ProfileScreen() {
 
       <div className="section-label">Apariencia</div>
       <div className="card" style={{ padding: 4 }}>
-        <button className="set-row" onClick={toggleTheme}>
-          <Icon name={theme === 'light' ? 'sun' : 'moon'} size={20} />
-          <span>Tema {theme === 'light' ? 'claro' : 'oscuro'}</span>
-          <div className="set-toggle" data-on={theme === 'dark'}><span /></div>
-        </button>
+        <div className="set-block">
+          <div className="set-label">Tema</div>
+          <div className="seg">
+            {[['light', 'Claro'], ['dark', 'Oscuro'], ['sistema', 'Sistema']].map(([id, nombre]) => (
+              <button key={id} className={modoTema === id ? 'on' : ''} onClick={() => setTheme(id)}>{nombre}</button>
+            ))}
+          </div>
+          {modoTema === 'sistema' && <p className="row-meta" style={{ marginTop: 9, lineHeight: 1.45 }}>{comoSistema}</p>}
+        </div>
         <div className="set-divider" />
         <div className="set-block">
           <div className="set-label">Vista de calendario</div>

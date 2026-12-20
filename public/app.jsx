@@ -61,11 +61,30 @@ function applyAccent(hex) {
 /* deep-clone helpers for mutable mock state */
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
+/* ¿Está el aparato en modo oscuro? Se mira cuando cambia (p. ej. al anochecer) y al volver
+   a la app, por si cambió con ella en segundo plano. Siempre con una consulta nueva: en
+   Safari, una guardada de antes puede seguir dando el valor antiguo. */
+const sistemaOscuro = () => window.matchMedia('(prefers-color-scheme: dark)');
+function seguirSistema(avisar) {
+  const consulta = sistemaOscuro();
+  consulta.addEventListener('change', avisar);
+  document.addEventListener('visibilitychange', avisar);
+  return () => {
+    consulta.removeEventListener('change', avisar);
+    document.removeEventListener('visibilitychange', avisar);
+  };
+}
+
 function AppProvider({ children }) {
-  // Tema: el guardado por el usuario o, si no, el del sistema (oscuro automático).
-  const [theme, setTheme] = useState(() =>
-    localStorage.getItem('gd_theme')
-    || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  // Tema: claro u oscuro fijos, o «sistema» (como esté el aparato). Sin nada guardado es
+  // «sistema»; index.html usa el mismo criterio para no abrir en blanco de noche.
+  const [modoTema, setModoTema] = useState(() => localStorage.getItem('gd_theme') || 'sistema');
+  const oscuroFuera = React.useSyncExternalStore(seguirSistema, () => sistemaOscuro().matches);
+  const theme = modoTema !== 'sistema' ? modoTema : oscuroFuera ? 'dark' : 'light';
+  const setTheme = useCallback((modo) => {
+    if (modo === 'sistema') localStorage.removeItem('gd_theme'); else localStorage.setItem('gd_theme', modo);
+    setModoTema(modo);
+  }, []);
   const [authed, setAuthed] = useState(false);
   const [booting, setBooting] = useState(true);
   const [sinRed, setSinRed] = useState(false); // no se pudo arrancar por la conexión
@@ -237,11 +256,12 @@ function AppProvider({ children }) {
   const go = useCallback((s) => { setScreen(prev => { setPrevScreen(prev); return s; }); }, []);
   const back = useCallback(() => setScreen(prevScreen || 'calendar'), [prevScreen]);
 
-  const toggleTheme = useCallback(() => setTheme(t => {
-    const nuevo = t === 'light' ? 'dark' : 'light';
-    localStorage.setItem('gd_theme', nuevo); // la elección manual manda sobre el sistema
-    return nuevo;
-  }), []);
+  // El botón del sol o la luna deja fijo el contrario del que se ve.
+  const toggleTheme = useCallback(() => {
+    const nuevo = theme === 'light' ? 'dark' : 'light';
+    if (modoTema === 'sistema') showToast(`Tema ${nuevo === 'dark' ? 'oscuro' : 'claro'} fijo. Para volver a Sistema: Ajustes`);
+    setTheme(nuevo);
+  }, [theme, modoTema, setTheme, showToast]);
 
   const unread = notis.filter(n => !n.leida).length;
   const markAllRead = useCallback(() => {
@@ -279,7 +299,7 @@ function AppProvider({ children }) {
     accion(() => API.crearSolicitud(body), okMsg), [accion]);
 
   const value = {
-    theme, setTheme, toggleTheme,
+    theme, modoTema, setTheme, toggleTheme,
     authed, booting, sinRed, loginOk, logout,
     users, current, isStaff, isTutor,
     screen, go, back, prevScreen, setScreen,
