@@ -108,7 +108,7 @@ function AuthScreen() {
   return (
     <div className="auth">
       <div className="auth-top">
-        <img className="auth-logo" src="assets/logo-denia.png" alt="Hospital de Dénia" />
+        <img className="auth-logo" width="336" height="154" src="assets/logo-denia.png" alt="Hospital de Dénia" />
         <h1 className="auth-h1">Guardias de Residentes</h1>
         <p className="auth-sub">Hospital Universitario de Dénia</p>
       </div>

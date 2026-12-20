@@ -322,7 +322,7 @@ function AppBar() {
   const { current, theme, toggleTheme, unread, go } = useApp();
   return (
     <header className="appbar">
-      <img className="appbar-logo" src="assets/logo-denia.png" alt="Hospital U. de Dénia" />
+      <img className="appbar-logo" width="336" height="154" src="assets/logo-denia.png" alt="Hospital U. de Dénia" />
       <div style={{ minWidth: 0 }}>
         <h1 className="appbar-title">Guardias</h1>
       </div>
@@ -512,7 +512,7 @@ function DeskRail() {
   return (
     <aside className="dk-rail">
       <div className="dk-brand">
-        <img className="dk-logo" src="assets/logo-denia.png" alt="Dénia" />
+        <img className="dk-logo" width="336" height="154" src="assets/logo-denia.png" alt="Dénia" />
         <div>
           <div className="dk-brand-t">Guardias</div>
           <div className="dk-brand-s">H. U. de Dénia</div>

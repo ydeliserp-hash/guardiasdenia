@@ -156,6 +156,8 @@
 @keyframes toastin { from { transform: translateY(14px); opacity: 0; } }
 
 /* ---------- Auth ---------- */
+/* width y height en el HTML reservan su sitio; aquí manda el alto y el ancho es proporcional */
+.auth-logo, .appbar-logo, .dk-logo { width: auto; box-sizing: border-box; }
 .auth {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center;
