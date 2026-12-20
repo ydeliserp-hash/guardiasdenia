@@ -249,12 +249,13 @@ function AppProvider({ children }) {
   const go = useCallback((s) => { setScreen(prev => { setPrevScreen(prev); return s; }); }, []);
   const back = useCallback(() => setScreen(prevScreen || 'calendar'), [prevScreen]);
 
-  // El botón del sol o la luna deja fijo el contrario del que se ve.
-  const toggleTheme = useCallback(() => {
-    const nuevo = theme === 'light' ? 'dark' : 'light';
-    if (modoTema === 'sistema') showToast(`Tema ${nuevo === 'dark' ? 'oscuro' : 'claro'} fijo. Para volver a Sistema: Ajustes`);
-    setTheme(nuevo);
-  }, [theme, modoTema, setTheme, showToast]);
+  // El icono de la cabecera pasa al tema siguiente: claro → oscuro → sistema. Lo dice también
+  // con palabras: de «oscuro» a «sistema», de noche, la pantalla no cambia.
+  const siguienteTema = useCallback(() => {
+    const t = TEMAS[(TEMAS.findIndex((x) => x.id === modoTema) + 1) % TEMAS.length];
+    setTheme(t.id);
+    showToast(t.id === 'sistema' ? 'Tema sistema: claro de día, oscuro de noche' : `Tema ${t.nombre.toLowerCase()}`);
+  }, [modoTema, setTheme, showToast]);
 
   const unread = notis.filter(n => !n.leida).length;
   const markAllRead = useCallback(() => {
@@ -292,7 +293,7 @@ function AppProvider({ children }) {
     accion(() => API.crearSolicitud(body), okMsg), [accion]);
 
   const value = {
-    theme, modoTema, setTheme, toggleTheme,
+    theme, modoTema, setTheme, siguienteTema,
     authed, booting, sinRed, loginOk, logout,
     users, current, isStaff, isTutor,
     screen, go, back, prevScreen, setScreen,
@@ -332,7 +333,8 @@ function LogoutButton({ className, size, label }) {
 
 /* ---------- Header (appbar) ---------- */
 function AppBar() {
-  const { current, theme, toggleTheme, unread, go } = useApp();
+  const { modoTema, siguienteTema, unread, go } = useApp();
+  const tema = TEMAS.find((t) => t.id === modoTema) || TEMAS[0];
   return (
     <header className="appbar">
       <img className="appbar-logo" width="336" height="154" src="assets/logo-denia.png" alt="Hospital U. de Dénia" />
@@ -341,8 +343,8 @@ function AppBar() {
       </div>
       <div className="appbar-spacer" />
       <div className="appbar-btns">
-        <button className="iconbtn" onClick={toggleTheme} aria-label="Tema">
-          <Icon name={theme === 'light' ? 'moon' : 'sun'} size={21} />
+        <button className="iconbtn" onClick={siguienteTema} aria-label={'Tema: ' + tema.nombre}>
+          <Icon name={tema.icon} size={21} />
         </button>
         <button className="iconbtn" onClick={() => go('notis')} aria-label="Notificaciones">
           <Icon name="bell" size={22} />
@@ -355,8 +357,7 @@ function AppBar() {
 }
 
 /* ---------- Bottom nav ---------- */
-function BottomNav() {
-  const { screen, setScreen, isStaff } = useApp();
+function pestanas(isStaff) {
   const items = [
     { id: 'calendar', label: 'Calendario', icon: 'calendar' },
     { id: 'stats', label: 'Estadísticas', icon: 'stats' },
@@ -365,10 +366,14 @@ function BottomNav() {
   ];
   if (isStaff) items.push({ id: 'admin', label: 'Admin', icon: 'shield' });
   items.push({ id: 'externas', label: 'Externas', icon: 'moon' });
+  return items;
+}
+function BottomNav() {
+  const { screen, setScreen, isStaff } = useApp();
   const active = ['notis'].includes(screen) ? null : screen;
   return (
     <nav className="botnav">
-      {items.map(it => (
+      {pestanas(isStaff).map(it => (
         <button key={it.id}
           className={'botnav-item' + (active === it.id ? ' active' : '') + (it.id === 'admin' ? ' admin' : '')}
           onClick={() => setScreen(it.id)}>
@@ -430,8 +435,7 @@ class Guardian extends React.Component {
 }
 
 /* ---------- Routed screen body ---------- */
-function ScreenBody() {
-  const { screen } = useApp();
+function ScreenBody({ screen }) {
   switch (screen) {
     case 'calendar': return <CalendarScreen />;
     case 'stats': return <StatsScreen />;
@@ -447,16 +451,12 @@ function ScreenBody() {
 
 /* ---------- Authenticated app frame ---------- */
 function AppMain() {
-  const { screen, setScreen } = useApp();
+  const { screen } = useApp();
   const noChrome = screen === 'notis'; // notis renders its own header
   return (
     <div className="scr">
       {!noChrome && <AppBar />}
-      <div className="scr-body">
-        <Guardian onReset={() => setScreen('calendar')}>
-          <ScreenBody />
-        </Guardian>
-      </div>
+      <Paginas />
       {!noChrome && <BottomNav />}
       <OfertaBio />
       <Toast />
@@ -562,7 +562,7 @@ function DeskRail() {
 }
 
 function Desktop() {
-  const { theme, authed, booting } = useApp();
+  const { theme, authed, booting, screen } = useApp();
   useEffect(() => { document.body.setAttribute('data-stage', theme); }, [theme]);
   if (booting) {
     return (
@@ -585,7 +585,7 @@ function Desktop() {
         <div className="dk-scroll">
           <div className="dk-content">
             <Guardian onReset={() => { /* vuelve al calendario */ window.location.hash = ''; }}>
-              <ScreenBody />
+              <ScreenBody screen={screen} />
             </Guardian>
           </div>
         </div>

@@ -182,7 +182,7 @@ function NewRequest({ onDone }) {
     : true;
 
   return (
-    <div className="page-pad">
+    <div className="page-pad" data-sin-deslizar>
       <div className="flow-head">
         <button className="auth-back" onClick={() => step === minStep ? onDone() : setStep(step - 1)}>
           <Icon name="arrow-left" size={18} /> {step === minStep ? 'Cancelar' : 'Atrás'}

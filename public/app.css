@@ -521,6 +521,15 @@
   -webkit-overflow-scrolling: touch;
 }
 .scr-body::-webkit-scrollbar { width: 0; }
+/* pestañas una al lado de otra mientras se desliza el dedo (deslizar.jsx) */
+html, body { overscroll-behavior-x: none; } /* que el navegador no lo tome por «atrás» */
+@supports (-webkit-touch-callout: none) {
+  /* solo iPhone: ahí el navegador se queda con el movimiento vertical y con ampliar. En Android,
+     tras deslizar rápido sobre el calendario, esta regla haría que se perdiera el toque siguiente */
+  .scr, .paginas > .scr-body { touch-action: pan-y pinch-zoom; }
+}
+.paginas { flex: 1; min-height: 0; position: relative; }
+.paginas > .scr-body { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; }
 
 /* App header */
 .appbar {

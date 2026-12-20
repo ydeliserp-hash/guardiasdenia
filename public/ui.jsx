@@ -25,6 +25,7 @@ function Icon({ name, size = 22, stroke = 2, style = {} }) {
     case 'warn': return (<svg {...p}><path d="M12 3.5L21.5 20H2.5L12 3.5z"/><path d="M12 10v4M12 17.5v.01"/></svg>);
     case 'sun': return (<svg {...p}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>);
     case 'moon': return (<svg {...p}><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg>);
+    case 'auto': return (<svg {...p}><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></svg>);
     case 'info': return (<svg {...p}><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></svg>);
     case 'edit': return (<svg {...p}><path d="M4 20h4L18 10l-4-4L4 16v4z"/><path d="M13 7l4 4" strokeWidth={stroke*0.9}/></svg>);
     case 'logout': return (<svg {...p}><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 12H3m0 0l3.5-3.5M3 12l3.5 3.5"/></svg>);
@@ -150,12 +151,19 @@ function Dialog({ open, onClose, children }) {
   );
 }
 
+/* En este orden los recorre el icono de la cabecera del móvil */
+const TEMAS = [
+  { id: 'light', nombre: 'Claro', icon: 'sun' },
+  { id: 'dark', nombre: 'Oscuro', icon: 'moon' },
+  { id: 'sistema', nombre: 'Sistema', icon: 'auto' },
+];
+
 /* Claro | Oscuro | Sistema: en Ajustes y en la columna lateral del ordenador */
 function SelectorTema() {
   const { modoTema, setTheme } = useApp();
   return (
     <div className="seg" role="group" aria-label="Tema">
-      {[['light', 'Claro'], ['dark', 'Oscuro'], ['sistema', 'Sistema']].map(([id, nombre]) => (
+      {TEMAS.map(({ id, nombre }) => (
         <button key={id} className={modoTema === id ? 'on' : ''} onClick={() => setTheme(id)}>{nombre}</button>
       ))}
     </div>
