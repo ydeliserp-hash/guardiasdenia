@@ -3,14 +3,16 @@
    All data simulated. Attaches GD to window.
    ============================================================ */
 (function () {
-  // Colores de los residentes (los eligió la usuaria en dic-2026). Los tonos, en app.css.
+  // Colores de los residentes: siete tonos copiados del cuadro de colores de siempre de los
+  // residentes (22-dic-2026) y tres de la paleta que eligió la usuaria. Los tonos, en app.css.
   // La clave es lo que hay guardado en la base de datos (tipo pastel_color) y NO se
   // cambia al cambiar la paleta: así nadie pierde su color ni hay que tocar datos. Por
-  // eso dos no se llaman como se ven: «coral» es morado y «turquesa» es gris.
+  // eso no todas se llaman como se ven: «coral» es lila, «turquesa» es gris, «arena» es beige
+  // y «cielo» es azul verdoso.
   // El servidor acepta estas mismas claves (COLORES, en src/routes/usuarios.js).
   const PASTEL_LABEL = {
-    amarillo:'Amarillo', cielo:'Azul claro', bebe:'Azul', salvia:'Verde claro', menta:'Verde',
-    melocoton:'Naranja', coral:'Morado', turquesa:'Gris', rosa:'Rosa', arena:'Marrón',
+    amarillo:'Amarillo', cielo:'Azul verdoso', bebe:'Azul', salvia:'Verde claro', menta:'Verde',
+    melocoton:'Naranja', coral:'Lila', turquesa:'Gris', rosa:'Rosa', arena:'Beige',
   };
   const PASTEL_ORDER = Object.keys(PASTEL_LABEL);
   const PASTELS = Object.fromEntries(PASTEL_ORDER.map(c => [c, `var(--p-${c})`]));

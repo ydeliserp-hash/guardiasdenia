@@ -10,16 +10,16 @@
      encima. El nombre de la variable es la clave de la base de datos, que no siempre
      coincide con el color (ver mock.js). Si se cambia un tono, pasar _guia/colores.cjs:
      comprueba que ningún par se parezca y que las iniciales se lean. */
-  --p-amarillo:  #FEDF83; /* amarillo */
-  --p-cielo:     #AAE8F8; /* azul claro */
-  --p-bebe:      #92BFFF; /* azul */
+  --p-amarillo:  #F6D582; /* amarillo */
+  --p-cielo:     #BCD9DE; /* azul verdoso */
+  --p-bebe:      #A9CAEE; /* azul */
   --p-salvia:    #D5F3A9; /* verde claro */
   --p-menta:     #76C99B; /* verde */
   --p-melocoton: #FFB46F; /* naranja */
-  --p-coral:     #C4A4E1; /* morado */
-  --p-turquesa:  #BABCBE; /* gris */
-  --p-rosa:      #FFC1D6; /* rosa */
-  --p-arena:     #B7937A; /* marrón */
+  --p-coral:     #EBDFF5; /* lila */
+  --p-turquesa:  #CCCCCC; /* gris */
+  --p-rosa:      #FDA8B6; /* rosa */
+  --p-arena:     #E4C9AE; /* beige */
   --pastel-ink:  #1F2937;
 }
 
